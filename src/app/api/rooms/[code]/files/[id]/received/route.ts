@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db } from "@/server/db";
-import { removeFile } from "@/server/files";
+import { announceFile, removeReceivedFiles } from "@/server/files";
 import { HttpError, readJson, route } from "@/server/http";
 import { requireMember } from "@/server/session";
 
@@ -10,8 +10,8 @@ const Body = z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/, "Invalid chec
 
 /**
  * The receiver's browser calls this after saving the file, with the checksum of the bytes
- * it saved. The file is deleted only if that matches what was uploaded. If the checksum is
- * wrong or this call never comes, the file stays until its 5 minutes are up.
+ * it saved. They count as having the file only if that matches what was uploaded. Once everyone
+ * but the sender has it, it's deleted. Until then it stays for the others, or until its time is up.
  */
 export const POST = route(async (request: Request, { params }: Context) => {
   const { sha256 } = await readJson(request, Body);
@@ -28,11 +28,11 @@ export const POST = route(async (request: Request, { params }: Context) => {
   if (sha256 !== file.sha256) {
     throw new HttpError(409, "The file didn't arrive intact, so it's still on the server. Download it again.");
   }
-  await db.download.update({ where: { id: download.id }, data: { verifiedAt: new Date() } });
-
   // Fetching your own file back doesn't count as someone receiving it.
   if (file.message.authorId === me.id) return Response.json({ removed: false });
+  await db.download.update({ where: { id: download.id }, data: { verifiedAt: new Date() } });
 
-  await removeFile(file, "DOWNLOADED", me.name);
-  return Response.json({ removed: true });
+  const removed = (await removeReceivedFiles({ id: file.id })) > 0;
+  if (!removed) await announceFile(file.id);
+  return Response.json({ removed });
 });

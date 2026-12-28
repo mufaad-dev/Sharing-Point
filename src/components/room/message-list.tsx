@@ -103,6 +103,8 @@ export function MessageList({ code, limits, me, room, local, pending, onRetry, o
                       file={message.file}
                       mine={mine}
                       author={author}
+                      authorId={message.authorId}
+                      people={room.people}
                       me={me}
                       fileMinutes={limits.fileMinutes}
                       copy={local.copies.get(message.file.id)}
@@ -137,8 +139,9 @@ function Empty({ code, limits, isOwner }: { code: string; limits: Limits; isOwne
         {isOwner ? "Your sharing point is open" : "Nothing shared yet"}
       </h1>
       <p className="mt-2 leading-relaxed text-pretty text-muted">
-        Type a message, record your voice, paste code, or add files. Each file leaves the server once it&apos;s downloaded, or after{" "}
-        {minutesLabel(limits.fileMinutes)}. Everything else stays until this closes.
+        Type a message, record your voice, paste code, or add files. A file leaves the server after {minutesLabel(limits.fileMinutes)}, or
+        sooner once everyone has it. A voice message leaves after {minutesLabel(limits.voiceMinutes)}. The rest of the chat stays until this
+        closes.
       </p>
       {isOwner && (
         <div className="mt-6 lg:hidden">

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AdminAction } from "@/lib/types";
 import { publish } from "./bus";
 import { db } from "./db";
-import { removeFile } from "./files";
+import { removeFile, removeReceivedFiles } from "./files";
 import { HttpError } from "./http";
 import { closeRoom, renewRoom } from "./rooms";
 import { peopleView } from "./views";
@@ -40,6 +40,7 @@ export async function runAction(input: unknown): Promise<null> {
       if (count) {
         publish(roomId, { type: "removed" }, action.personId);
         publish(roomId, { type: "people", people: await peopleView(roomId) });
+        await removeReceivedFiles({ roomId }); // They may have been the last one a file was waiting for.
       }
       break;
     }

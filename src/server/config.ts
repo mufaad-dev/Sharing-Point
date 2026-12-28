@@ -18,7 +18,7 @@ const TEST_SECRET_KEY = "6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe";
  */
 export const config = {
   databaseFile,
-  /** Uploads waiting to be downloaded, and voice messages. */
+  /** Shared files and voice messages, until their time is up. */
   storageDir: inApp(process.env.STORAGE_DIR ?? "./attachments"),
   /** The logo, next to the database. */
   brandDir: path.join(path.dirname(databaseFile), "brand"),
@@ -33,6 +33,9 @@ export const config = {
   },
   get fileMs() {
     return settings().fileMinutes * 60_000;
+  },
+  get voiceMs() {
+    return settings().voiceMinutes * 60_000;
   },
   get maxFileBytes() {
     return settings().maxFileMb * MB;
@@ -56,5 +59,6 @@ export const config = {
 export const limits = (): Limits => ({
   roomMinutes: settings().roomMinutes,
   fileMinutes: settings().fileMinutes,
+  voiceMinutes: settings().voiceMinutes,
   maxFileBytes: config.maxFileBytes,
 });

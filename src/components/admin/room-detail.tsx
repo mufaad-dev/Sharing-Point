@@ -4,7 +4,7 @@ import { ArrowLeft, Download, RotateCw, Trash2, UserX } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { messageOf } from "@/lib/api";
-import { clock, fileSize, minutesLabel, timeOfDay } from "@/lib/format";
+import { clock, fileSize, minutesLabel, nameList, timeOfDay } from "@/lib/format";
 import { useServerNow } from "@/lib/server-clock";
 import type { AdminPerson, AdminRoom, FileView, MessageView, VoiceView } from "@/lib/types";
 import { Alert } from "../form";
@@ -187,11 +187,14 @@ function Entry({ message, room }: { message: MessageView; room: AdminRoom }) {
 
 function Voice({ voice, author, roomId }: { voice: VoiceView; author: string; roomId: string }) {
   const { act } = useLive();
-  if (voice.removed) return <p className="text-muted">Voice message, deleted by an admin.</p>;
+  const left = voice.expiresAt - useServerNow();
+  if (voice.gone === "deleted") return <p className="text-muted">Voice message, deleted by an admin.</p>;
+  if (voice.gone || left <= 0) return <p className="text-muted">Voice message, expired and removed from the server.</p>;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-surface p-4">
       <div className="min-w-0 max-w-sm flex-1 basis-56">
         <VoicePlayer src={`/api/admin/voice/${voice.id}`} ms={voice.ms} levels={voice.levels} label={`${author}'s voice message`} />
+        <p className="mt-1.5 text-sm text-muted tabular-nums">On the server for {clock(left)} more.</p>
       </div>
       <div className="ml-auto">
         <ConfirmButton
@@ -216,6 +219,7 @@ function File({ file, roomId }: { file: FileView; roomId: string }) {
   const now = useServerNow();
   const left = file.expiresAt - now;
   const onServer = file.status === "AVAILABLE" && left > 0;
+  const receivers = nameList(file.receivedBy.map((p) => p.name));
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-surface p-4">
       <FileBadge name={file.name} />
@@ -224,10 +228,11 @@ function File({ file, roomId }: { file: FileView; roomId: string }) {
         <p className="text-sm text-muted">
           {fileSize(file.size)}.{" "}
           {onServer
-            ? `On the server for ${clock(left)} more.`
+            ? `On the server for ${clock(left)} more, or until everyone has it.`
             : file.status === "DOWNLOADED"
-              ? `${file.takenBy} downloaded it. Removed from the server.`
-              : "Not downloaded. Removed from the server."}
+              ? "Everyone has it. Removed from the server."
+              : "Expired and removed from the server."}{" "}
+          {receivers ? `Downloaded by ${receivers}.` : onServer ? "" : "Nobody downloaded it."}
         </p>
       </div>
       {onServer && (

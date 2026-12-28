@@ -24,6 +24,7 @@ const Body = z
     adminPath: rules.adminPath,
     roomMinutes: rules.roomMinutes,
     fileMinutes: rules.fileMinutes,
+    voiceMinutes: rules.voiceMinutes,
     maxFileMb: rules.maxFileMb,
     maxRoomMb: rules.maxRoomMb,
     adminNotice: rules.adminNotice,

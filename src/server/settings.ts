@@ -27,6 +27,7 @@ const blank: Settings = {
   previousPort: null,
   roomMinutes: 30,
   fileMinutes: 5,
+  voiceMinutes: 10,
   maxFileMb: 100,
   maxRoomMb: 500,
   adminNotice: true,

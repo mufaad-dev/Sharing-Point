@@ -1,6 +1,6 @@
 # Sharing Point
 
-A temporary room for passing messages, voice messages, code and files between people. Rooms delete themselves after 30 minutes. Files leave the server after 5, or as soon as the receiver has them. Phones and computers can install the site as an app.
+A temporary room for passing messages, voice messages, code and files between people. Rooms delete themselves after 30 minutes. Files leave the server after 5, or as soon as everyone in the room has them, and voice messages after 10. Phones and computers can install the site as an app.
 
 You host it yourself, under your own name, logo, colors and domain. An admin panel shows the open rooms and holds every setting.
 
@@ -44,7 +44,7 @@ The table goes by the address the browser asks for, so it keeps visitors on the 
 - **Rooms:** every open room, live. Who is connected, from which device and IP address, the chat, the voice messages and the files. Remove a person, delete a file or a voice message, renew or delete a room.
 - **Appearance:** name, logo, texts, two colors that set the whole dark and light theme, and which theme comes first.
 - **Domain:** the domain, a check of everything between it and the app, the setup script, the nginx or Apache file, and the port.
-- **Sharing:** how long rooms and files last, size limits, a password for the whole site, reCAPTCHA keys, and the cron line.
+- **Sharing:** how long rooms, files and voice messages last, size limits, a password for the whole site, reCAPTCHA keys, and the cron line.
 - **Account:** admin email, password, and the address of the panel itself.
 
 Someone who is removed can't come back with the same browser. They could with another one if they still have the link, so delete the room if that matters.
@@ -56,7 +56,7 @@ Everything is in two folders next to `docker-compose.yml`:
 | Folder | Holds |
 | --- | --- |
 | `data` | The database with all settings, and the logo |
-| `attachments` | Shared files waiting to be downloaded, and the voice messages of open rooms |
+| `attachments` | Shared files and voice messages, until their time is up |
 
 `docker compose down`, updates and rebuilds don't touch them. To back up the site, stop the app and copy `data`.
 
@@ -94,18 +94,18 @@ You can run it again at any time, for example after changing the port. The page 
 
 1. The upload streams to `attachments` while the server computes its SHA-256. The 5 minutes start when it has fully arrived.
 2. The receiver's browser downloads it, stores it in the browser (IndexedDB), reads it back and hashes the stored copy.
-3. It sends that hash to the server. If it matches, the file is deleted straight away. If it doesn't match, or never arrives, the file stays until its 5 minutes are up.
+3. It sends that hash to the server. If it matches, that person counts as having the file. Once everyone in the room except the sender has it, the file is deleted straight away. Otherwise it stays until its 5 minutes are up.
 4. The browser also saves the file to the Downloads folder.
 
 From then on the card in the chat opens the copy on that device. Browsers don't let a website open files inside the Downloads folder, which is why there is a second copy in the browser. It is cleared when the room closes. The one in Downloads stays.
 
-The first verified download deletes the file, so in a room with three people the third one has to ask for it again. That rule is the last few lines of `src/app/api/rooms/[code]/files/[id]/received/route.ts`. An admin downloading a file doesn't count.
+The sender sees who has the file and who it is still waiting for. Someone who closed the page still counts, because they can come back, so in that case the file stays for the full 5 minutes. Someone an admin removed doesn't count. Neither does an admin who downloads a file from the panel. The rule is `removeReceivedFiles` in `src/server/files.ts`.
 
 ## Voice messages
 
 The microphone next to the message box records up to 3 minutes. The recorder stops by itself at that point, and the server measures every recording and refuses longer ones. People can listen before they send.
 
-A voice message has no time limit of its own, and playing it doesn't delete it. It stays on the server until its room expires or an admin deletes the room, and is then removed from the disk together with the chat. An admin can also delete a single one.
+A voice message is deleted from the server 10 minutes after it was sent, whether someone played it or not. Until then everyone in the room can play it as often as they like. Afterwards the chat shows a line that says it expired. If the room closes first, it goes with the room. The time is a setting on the Sharing page, and an admin can delete a single one earlier.
 
 Browsers record in the format they know: AAC in Safari and most versions of Chrome and Edge, Opus in Firefox. Current browsers play both. iPhones older than iOS 18.4 may not play Opus, and then offer to save the recording instead.
 
@@ -138,11 +138,11 @@ An app or tab that was already open before you installed the first version with 
 
 Deleting the room row cascades to messages, people, and the records of files and voice messages, and its folder on disk goes with it. SQLite runs with `secure_delete`, so deleted text is overwritten rather than left in the database file. Open screens are told at the same moment and drop the chat.
 
-The app checks for expired rooms and files every 5 seconds. The cron URLs are a second safety net, and the Sharing page has the line for your crontab:
+The app checks for expired rooms, files and voice messages every 5 seconds. The cron URLs are a second safety net, and the Sharing page has the line for your crontab:
 
 | URL | What it does |
 | --- | --- |
-| `/api/cron/files` | Deletes files past their time |
+| `/api/cron/files` | Deletes files and voice messages past their time |
 | `/api/cron/rooms` | Deletes expired rooms with their chat, voice messages, people and files |
 | `/api/cron/all` | Both, plus any stray files left on disk by a crash |
 

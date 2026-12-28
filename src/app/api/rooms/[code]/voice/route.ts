@@ -1,5 +1,6 @@
 import { MAX_VOICE_BYTES, MAX_VOICE_MS } from "@/lib/types";
 import { publish } from "@/server/bus";
+import { config } from "@/server/config";
 import { db } from "@/server/db";
 import { closedError, HttpError, route } from "@/server/http";
 import { rateLimit } from "@/server/rate-limit";
@@ -62,6 +63,7 @@ export const POST = route(async (request: Request, { params }: Context) => {
             durationMs: Math.round(Math.min(ms, MAX_VOICE_MS)),
             levels,
             storageKey: saved.key,
+            expiresAt: new Date(Date.now() + config.voiceMs),
           },
         },
       },

@@ -3,12 +3,20 @@ import { db } from "./db";
 import { removeFile } from "./files";
 import { removeExpiredRoom } from "./rooms";
 import { deleteOrphans } from "./storage";
+import { removeVoice } from "./voice";
 
+/** Files and voice messages past their time. */
 export async function cleanFiles() {
-  const due = await db.sharedFile.findMany({ where: { status: "AVAILABLE", expiresAt: { lte: new Date() } } });
+  const due = { expiresAt: { lte: new Date() } };
+  const [files, voices] = await Promise.all([
+    db.sharedFile.findMany({ where: { ...due, status: "AVAILABLE" } }),
+    db.voice.findMany({ where: { ...due, removedAt: null } }),
+  ]);
   let filesRemoved = 0;
-  for (const file of due) if (await removeFile(file, "EXPIRED")) filesRemoved++;
-  return { filesRemoved };
+  let voicesRemoved = 0;
+  for (const file of files) if (await removeFile(file, "EXPIRED")) filesRemoved++;
+  for (const voice of voices) if (await removeVoice(voice)) voicesRemoved++;
+  return { filesRemoved, voicesRemoved };
 }
 
 export async function cleanRooms() {
@@ -21,7 +29,6 @@ export async function cleanRooms() {
 
 export async function cleanOrphans() {
   const [rooms, files, voices] = await Promise.all([
-    // Voice messages have no time limit of their own. They're only strays once their room is gone.
     db.room.findMany({ select: { id: true } }),
     db.sharedFile.findMany({ where: { status: "AVAILABLE" }, select: { roomId: true, storageKey: true } }),
     db.voice.findMany({ where: { removedAt: null }, select: { roomId: true, storageKey: true } }),

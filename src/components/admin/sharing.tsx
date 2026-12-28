@@ -10,6 +10,7 @@ export function Sharing() {
   const { settings, save } = usePanel();
   const [roomMinutes, setRoom] = useState(settings.roomMinutes);
   const [fileMinutes, setFile] = useState(settings.fileMinutes);
+  const [voiceMinutes, setVoice] = useState(settings.voiceMinutes);
   const [maxFileMb, setMaxFile] = useState(settings.maxFileMb);
   const [maxRoomMb, setMaxRoom] = useState(settings.maxRoomMb);
   const [adminNotice, setNotice] = useState(settings.adminNotice);
@@ -26,12 +27,31 @@ export function Sharing() {
 
       <FormSection
         title="Time and size"
-        intro="A new room time applies to rooms opened or renewed from now on, and a new file time to files sent from now on. Voice messages can be up to 3 minutes long and stay until their room closes."
-        onSave={() => save({ roomMinutes, fileMinutes, maxFileMb, maxRoomMb })}
+        intro="A new room time applies to rooms opened or renewed from now on. The other two times apply to what people send from now on."
+        onSave={() => save({ roomMinutes, fileMinutes, voiceMinutes, maxFileMb, maxRoomMb })}
       >
         <div className="grid gap-6 sm:grid-cols-2">
           <NumberField label="A room stays open for" unit="minutes" value={roomMinutes} onChange={setRoom} min={5} max={1440} required />
-          <NumberField label="A file stays on the server for" unit="minutes" value={fileMinutes} onChange={setFile} min={1} max={1440} required />
+          <NumberField
+            label="A file stays on the server for"
+            unit="minutes"
+            hint="It leaves sooner once everyone else in the room has downloaded it."
+            value={fileMinutes}
+            onChange={setFile}
+            min={1}
+            max={1440}
+            required
+          />
+          <NumberField
+            label="A voice message stays on the server for"
+            unit="minutes"
+            hint="Played or not. The recording itself can be up to 3 minutes long."
+            value={voiceMinutes}
+            onChange={setVoice}
+            min={3}
+            max={1440}
+            required
+          />
           <NumberField
             label="Largest file"
             unit="MB"
@@ -132,7 +152,7 @@ export function Sharing() {
       <section className="border-t border-line py-8">
         <h2 className="text-xl font-bold">Cleanup by cron</h2>
         <p className="mt-1.5 max-w-[62ch] leading-relaxed text-pretty text-muted">
-          The app removes expired rooms and files by itself every 5 seconds. This line for the server&apos;s crontab is a second safety net. It
+          The app removes expired rooms, files and voice messages by itself every 5 seconds. This line for the server&apos;s crontab is a second safety net. It
           contains a secret, so don&apos;t share it.
         </p>
         <div className="mt-5" />
