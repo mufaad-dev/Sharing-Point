@@ -2,11 +2,19 @@ import "@fontsource-variable/overpass";
 import "@fontsource-variable/overpass-mono";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { BrandProvider } from "@/components/brand";
-import { themeCss, themeVars } from "@/lib/theme";
+import { ServiceWorker } from "@/components/service-worker";
+import { catchInstallPrompt } from "@/lib/install-prompt";
+import { themeCss } from "@/lib/theme";
+import { iconUrl, siteColors } from "@/server/app-icon";
+import { isMainSite } from "@/server/host";
 import { logoUrl } from "@/server/logo";
-import { settings } from "@/server/settings";
+import { isInstalled, settings } from "@/server/settings";
+
+/** Only the site itself can be installed as an app, not the setup or the admin panel on ip:port. */
+const canBeApp = async () => isInstalled() && isMainSite((await headers()).get("host") ?? "");
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
@@ -16,18 +24,18 @@ export async function generateMetadata(): Promise<Metadata> {
     title: siteName,
     description: about,
     openGraph: { title: siteName, description: about, siteName, type: "website" },
-    icons: { icon: logoUrl() ?? "/brand/icon" },
+    icons: { icon: logoUrl() ?? "/brand/icon", apple: iconUrl("apple") },
+    manifest: (await canBeApp()) ? "/app.webmanifest" : undefined,
   };
 }
 
 export async function generateViewport(): Promise<Viewport> {
   await connection();
-  const { accentColor, baseColor, defaultTheme } = settings();
   return {
     width: "device-width",
     initialScale: 1,
     interactiveWidget: "resizes-content",
-    themeColor: themeVars(accentColor, baseColor)[defaultTheme === "light" ? "light" : "dark"].ground,
+    themeColor: siteColors().ground,
   };
 }
 
@@ -41,10 +49,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" data-theme={defaultTheme} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: themeCss(accentColor, baseColor) }} />
-        <script dangerouslySetInnerHTML={{ __html: applyTheme }} />
+        <script dangerouslySetInnerHTML={{ __html: `${applyTheme};${catchInstallPrompt}` }} />
       </head>
       <body>
         <BrandProvider brand={{ siteName, logoUrl: logoUrl(), showName, adminNotice }}>{children}</BrandProvider>
+        {(await canBeApp()) && <ServiceWorker />}
       </body>
     </html>
   );

@@ -53,6 +53,7 @@ export function SetupWizard({ suggestedDomain, minutes }: { suggestedDomain: str
         await api("/api/setup", "POST", {
           siteName,
           logo: logo?.base64 ?? null,
+          logoIcon: logo?.icon,
           shortDescription,
           description,
           domain,

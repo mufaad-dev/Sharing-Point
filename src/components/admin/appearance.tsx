@@ -42,7 +42,7 @@ export function Appearance() {
           <FormSection
             title="Name and text"
             onSave={async () => {
-              await save({ siteName, shortDescription, description, showName, ...(logo !== undefined && { logo: logo?.base64 ?? null }) });
+              await save({ siteName, shortDescription, description, showName, ...(logo !== undefined && { logo: logo?.base64 ?? null, logoIcon: logo?.icon }) });
               setLogo(undefined);
             }}
           >

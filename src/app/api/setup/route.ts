@@ -12,6 +12,7 @@ const Body = z.object({
   shortDescription: rules.shortDescription,
   description: rules.description,
   logo: rules.logo,
+  logoIcon: rules.logoIcon,
   domain: rules.domain,
   recaptchaSiteKey: rules.recaptchaSiteKey.default(""),
   recaptchaSecretKey: rules.recaptchaSecretKey.default(""),
@@ -24,11 +25,11 @@ const finished = () => new HttpError(409, "The setup has already been finished."
 /** The last step of the wizard. Saves everything at once, or nothing. Works a single time. */
 export const POST = route(async (request: Request) => {
   if (isInstalled()) throw finished();
-  const { email, password, logo, ...site } = await readJson(request, Body);
+  const { email, password, logo, logoIcon, ...site } = await readJson(request, Body);
   const keysProblem = captchaKeysProblem(site.recaptchaSiteKey, site.recaptchaSecretKey);
   if (keysProblem) throw new HttpError(400, keysProblem);
 
-  const logoFile = logo ? await storeLogo(logo) : null;
+  const logoFile = logo ? await storeLogo(logo, logoIcon) : null;
   const admin = await install({ ...site, logoFile }, { email, passwordHash: await hashPassword(password) });
   if (!admin) {
     await deleteLogo(logoFile);

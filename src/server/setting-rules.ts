@@ -42,6 +42,8 @@ export const rules = {
   }),
   /** base64, or null to remove it. */
   logo: z.string().max(Math.ceil((MAX_LOGO_BYTES * 4) / 3) + 4, "Use a logo under 2 MB.").nullable(),
+  /** The logo as a PNG of at most 512 by 512, for the app icon. */
+  logoIcon: z.string().max(2_000_000).nullish(),
   showName: z.boolean(),
   accentColor: color,
   baseColor: color,

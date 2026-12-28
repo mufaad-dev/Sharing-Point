@@ -6,22 +6,39 @@ import { useRef, useState, type DragEvent } from "react";
 export interface PickedLogo {
   /** What the server wants: the file as base64. */
   base64: string;
+  /** The same picture as a PNG, for the app icon. Missing if this browser couldn't draw it. */
+  icon?: string;
   /** What the page shows meanwhile. */
   preview: string;
 }
 
 const MAX = 2 * 1024 * 1024;
 
-function read(file: File) {
-  return new Promise<PickedLogo>((resolve, reject) => {
+const contentOf = (dataUrl: string) => dataUrl.slice(dataUrl.indexOf(",") + 1);
+
+async function read(file: File): Promise<PickedLogo> {
+  const preview = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => {
-      const preview = String(reader.result);
-      resolve({ preview, base64: preview.slice(preview.indexOf(",") + 1) });
-    };
+    reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
+  return { preview, base64: contentOf(preview), icon: await drawIcon(preview).catch(() => undefined) };
+}
+
+/** As large as an app icon gets, in the logo's own shape. */
+async function drawIcon(preview: string) {
+  const image = new Image();
+  image.src = preview;
+  await image.decode();
+  const { naturalWidth: width, naturalHeight: height } = image;
+  if (!width || !height) throw new Error("This picture doesn't say how large it is.");
+  const scale = 512 / Math.max(width, height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return contentOf(canvas.toDataURL("image/png"));
 }
 
 export function LogoPicker({ current, onPick }: { current: string | null; onPick: (logo: PickedLogo | null) => void }) {
@@ -81,7 +98,7 @@ export function LogoPicker({ current, onPick }: { current: string | null; onPick
         )}
       </div>
       <p className={`mt-2 text-sm ${error ? "text-flag" : "text-muted"}`} role={error ? "alert" : undefined}>
-        {error || "PNG, JPG, WebP or SVG, up to 2 MB. It also becomes the browser tab icon."}
+        {error || "PNG, JPG, WebP or SVG, up to 2 MB. It also becomes the icon in the browser tab and of the app on phones."}
       </p>
     </div>
   );
