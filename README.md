@@ -155,6 +155,7 @@ The database is created and updated when the app starts. After changing `prisma/
 | `src/server/gate.ts` | Who may open what |
 | `src/server/site-lock.ts` | The password for the whole site |
 | `src/server/realtime.ts` | Socket.IO |
+| `src/components/room/use-visible-area.ts` | Fits the chat above a phone's keyboard |
 | `src/lib/recorder.ts` | Records voice messages in the browser |
 | `src/server/recording.ts` | Measures them on the server |
 | `src/server/app-icon.tsx` | Draws the app icons |

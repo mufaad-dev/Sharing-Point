@@ -29,7 +29,8 @@ export function RoomHeader({ code, limits, me, room }: { code: string; limits: L
   }, [copied]);
 
   return (
-    <header className="shrink-0 border-b border-line">
+    // Sideways with the keyboard open there is hardly any room. Then the messages go first.
+    <header className="shrink-0 border-b border-line [@container_room_(height<13rem)]:hidden">
       <div className="flex h-14 items-center gap-1 px-3 sm:px-5">
         <Link href="/" className="mr-2 p-1" aria-label="Home">
           <Mark small />
@@ -69,7 +70,7 @@ export function RoomHeader({ code, limits, me, room }: { code: string; limits: L
 
       <dialog
         ref={sheet}
-        className="m-auto max-h-[90dvh] w-[min(24rem,calc(100vw-2rem))] rounded-2xl bg-surface text-text backdrop:bg-black/60 lg:hidden"
+        className="mx-auto mt-[calc(var(--visible-top,0px)+var(--visible-height,100dvh)*0.05)] mb-auto max-h-[calc(var(--visible-height,100dvh)*0.9)] w-[min(24rem,calc(100vw-2rem))] rounded-2xl bg-surface text-text backdrop:bg-black/60 lg:hidden"
         onClick={(e) => e.target === e.currentTarget && sheet.current?.close()}
         aria-label="Invite and people"
       >
@@ -104,7 +105,7 @@ function Meter({ ask, limits, isOwner, expiresAt }: { ask: RoomState["ask"]; lim
   }
 
   return (
-    <div className="px-4 pb-3 sm:px-5">
+    <div className="px-4 pb-3 sm:px-5 [@container_room_(height<20rem)]:hidden">
       <div className="flex items-center gap-3 sm:gap-5">
         <Ticks totalMs={total} leftMs={left} low={low} className="h-5 flex-1 gap-[2px] sm:gap-1" />
         <p role="timer" className={`shrink-0 text-right leading-tight tabular-nums ${low ? "text-flag" : ""}`}>

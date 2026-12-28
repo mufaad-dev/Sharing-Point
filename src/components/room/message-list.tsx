@@ -46,7 +46,15 @@ export function MessageList({ code, limits, me, room, local, pending, onRetry, o
 
   // Otherwise stay at the bottom as things arrive or change height, unless the reader has scrolled up.
   useEffect(() => {
-    const observer = new ResizeObserver(() => atBottom.current && toBottom());
+    let height = box.current?.clientHeight ?? 0;
+    const observer = new ResizeObserver(() => {
+      const el = box.current;
+      if (!el) return;
+      if (atBottom.current) toBottom();
+      // A keyboard opened or closed: what was just above the message box stays there.
+      else el.scrollTop += height - el.clientHeight;
+      height = el.clientHeight;
+    });
     if (box.current) observer.observe(box.current);
     if (content.current) observer.observe(content.current);
     return () => observer.disconnect();
