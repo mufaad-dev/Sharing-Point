@@ -1,0 +1,3 @@
+# Keeps this folder in the repository, but nothing that is stored in it.
+*
+!.gitignore

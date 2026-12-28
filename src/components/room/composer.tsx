@@ -1,0 +1,162 @@
+"use client";
+
+import { Code, Paperclip, SendHorizontal } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { messageOf } from "@/lib/api";
+import { LANGUAGES } from "@/lib/languages";
+import { makeNonce, type Ask } from "@/lib/socket";
+import type { MessageView, RoomToServer } from "@/lib/types";
+
+export function Composer({ ask, onSent, onFiles }: { ask: Ask<RoomToServer>; onSent: (m: MessageView) => void; onFiles: (files: File[]) => void }) {
+  const [text, setText] = useState("");
+  const [isCode, setIsCode] = useState(false);
+  const [language, setLanguage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  // Sending the same draft again reuses its number, so the server can tell it already has it.
+  const draft = useRef({ key: "", nonce: "" });
+  const input = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+
+  // Grow with the content, up to a limit.
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, window.innerHeight * 0.4)}px`;
+  }, [text, isCode]);
+
+  async function send() {
+    if (!text.trim() || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      const key = JSON.stringify([isCode, language, text]);
+      if (draft.current.key !== key) draft.current = { key, nonce: makeNonce() };
+      const { nonce } = draft.current;
+      onSent(
+        await ask(
+          "message",
+          isCode
+            ? { kind: "CODE", body: text.replace(/\s+$/, ""), language: language || null, nonce }
+            : { kind: "TEXT", body: text.trim(), nonce },
+        ),
+      );
+      draft.current = { key: "", nonce: "" };
+      setText("");
+      setIsCode(false);
+    } catch (e) {
+      setError(messageOf(e)); // The text stays in the box, ready to send again.
+    } finally {
+      setSending(false);
+      input.current?.focus();
+    }
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      const touch = matchMedia("(pointer: coarse)").matches;
+      // Code needs new lines, and phone keyboards have no Shift+Enter.
+      const sends = isCode || touch ? e.ctrlKey || e.metaKey : !e.shiftKey;
+      if (sends) {
+        e.preventDefault();
+        void send();
+      }
+    }
+    if (e.key === "Tab" && isCode && !e.shiftKey && text) {
+      e.preventDefault();
+      const { selectionStart: from, selectionEnd: to } = e.currentTarget;
+      e.currentTarget.setRangeText("  ", from, to, "end");
+      setText(e.currentTarget.value);
+    }
+  }
+
+  function onPaste(e: ClipboardEvent) {
+    // A copied screenshot arrives as a file. Copied text sometimes brings a picture of itself along: keep the text.
+    const files = [...e.clipboardData.files];
+    if (files.length && !e.clipboardData.types.includes("text/plain")) {
+      e.preventDefault();
+      onFiles(files);
+    }
+  }
+
+  return (
+    <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-5">
+      <div className="mx-auto max-w-3xl">
+        {error && (
+          <p role="alert" className="px-1 pb-2 text-flag">
+            {error}
+          </p>
+        )}
+        <div className="rounded-2xl border border-line bg-surface focus-within:border-tick">
+          <textarea
+            ref={input}
+            rows={1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
+            onPaste={onPaste}
+            placeholder={isCode ? "Paste or type code" : "Write a message"}
+            aria-label={isCode ? "Code" : "Message"}
+            spellCheck={!isCode}
+            autoCapitalize={isCode ? "none" : undefined}
+            className={`block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 leading-relaxed outline-none placeholder:text-muted ${isCode ? "min-h-28 font-mono text-base whitespace-pre sm:text-[0.9rem]" : "text-base"}`}
+          />
+          <div className="flex items-center gap-1 p-1.5">
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                onFiles([...(e.target.files ?? [])]);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={() => picker.current?.click()}
+              aria-label="Attach files"
+              title="Attach files"
+            >
+              <Paperclip className="size-5" aria-hidden />
+            </button>
+            <button
+              type="button"
+              className={`btn-icon w-auto gap-2 px-3 font-semibold ${isCode ? "bg-raised text-text" : ""}`}
+              aria-pressed={isCode}
+              onClick={() => {
+                setIsCode(!isCode);
+                input.current?.focus();
+              }}
+            >
+              <Code className="size-5" aria-hidden />
+              <span className="translate-y-px">Code</span>
+            </button>
+            {isCode && (
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                aria-label="Language"
+                className="min-h-11 min-w-0 rounded-lg bg-transparent px-2 text-text hover:bg-raised [&>option]:bg-surface"
+              >
+                <option value="">Detect language</option>
+                {LANGUAGES.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button type="button" className="btn-action ml-auto px-3 sm:px-4" onClick={send} disabled={!text.trim() || sending}>
+              <SendHorizontal className="size-5" aria-hidden />
+              <span className="translate-y-px max-sm:sr-only">Send</span>
+            </button>
+          </div>
+        </div>
+        {isCode && <p className="hidden px-1 pt-2 text-sm text-muted sm:block">Enter adds a line. Ctrl+Enter or ⌘+Enter sends.</p>}
+      </div>
+    </div>
+  );
+}

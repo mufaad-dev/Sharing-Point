@@ -1,0 +1,24 @@
+# docker compose up -d
+#
+# For Linux servers. The app uses the server's network directly, so the port can be changed from
+# the admin panel. On Docker Desktop (Windows, Mac) use docker-compose.desktop.yml instead.
+services:
+  app:
+    build: .
+    image: sharing-point
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    environment:
+      # Only used until the setup is finished. After that the admin panel decides.
+      APP_PORT: ${APP_PORT:-4442}
+      RECAPTCHA_HOST: ${RECAPTCHA_HOST:-}
+    volumes:
+      # Everything worth keeping is in these two folders, next to this file. `docker compose down`,
+      # updates and rebuilds leave them alone.
+      - ./data:/app/data # database, settings and logo
+      - ./attachments:/app/attachments # shared files waiting to be downloaded
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"

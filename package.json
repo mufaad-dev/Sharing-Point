@@ -1,0 +1,57 @@
+{
+  "name": "sharing-point",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node server.mjs --dev",
+    "build": "prisma generate && next build",
+    "start": "node server.mjs",
+    "db:migrate": "prisma migrate dev",
+    "manage": "node bin/manage.mjs",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "prisma generate"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "@fontsource-variable/overpass": "^6.0.1",
+    "@fontsource-variable/overpass-mono": "^6.0.1",
+    "@noble/hashes": "^2.5.1",
+    "@prisma/adapter-better-sqlite3": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-sqlite3": "^12.11.1",
+    "dotenv": "^18.0.10",
+    "highlight.js": "^11.13.0",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "prisma": "7.10.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "mysql2": "^3.26.1"
+  },
+  "allowScripts": {
+    "better-sqlite3": true,
+    "prisma": true,
+    "@prisma/engines": true
+  }
+}

@@ -1,0 +1,175 @@
+// Everything hangs off Room with onDelete: Cascade, so deleting a room row
+// removes its chat, its files' records and its participants in one go.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// One row, id 1. It exists from the first boot; installedAt is set when the wizard is finished.
+model Settings {
+  id          Int       @id @default(1)
+  installedAt DateTime?
+
+  // Site identity
+  domain           String  @default("")
+  siteName         String  @default("Sharing Point")
+  shortDescription String  @default("")
+  description      String  @default("")
+  logoFile         String?
+  showName         Boolean @default(true)
+  accentColor      String  @default("#ffc845")
+  baseColor        String  @default("#0e2b30")
+  defaultTheme     String  @default("dark")
+
+  // Where the app listens. After a port change the old one stays open until an admin closes it.
+  adminPath    String @default("admin")
+  port         Int
+  previousPort Int?
+
+  // Rules for rooms and files
+  roomMinutes Int     @default(30)
+  fileMinutes Int     @default(5)
+  maxFileMb   Int     @default(100)
+  maxRoomMb   Int     @default(500)
+  adminNotice Boolean @default(true)
+
+  // Visitors need the password while the site is locked. Switching the lock off keeps the password for later.
+  siteLocked       Boolean @default(false)
+  sitePasswordHash String  @default("")
+
+  // Empty keys mean Google's public test keys, which let everyone through.
+  recaptchaSiteKey   String @default("")
+  recaptchaSecretKey String @default("")
+  cronSecret         String
+  // Proves that a request to the domain ended up at this installation.
+  instanceSecret     String
+}
+
+model Admin {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  sessions     AdminSession[]
+}
+
+model AdminSession {
+  id        String   @id @default(cuid())
+  adminId   String
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model Room {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  participants Participant[]
+  messages     Message[]
+  files        SharedFile[]
+
+  @@index([expiresAt])
+}
+
+model Participant {
+  id        String   @id @default(cuid())
+  roomId    String
+  name      String
+  isOwner   Boolean  @default(false)
+  // SHA-256 of the cookie token. The raw token only lives in the browser.
+  tokenHash String   @unique
+  joinedAt  DateTime @default(now())
+  // Shown to the admin only, and deleted with the room.
+  ip        String   @default("")
+  userAgent String   @default("")
+  // Set when an admin removes them. Their messages stay, their cookie stops working.
+  removedAt DateTime?
+
+  room      Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  messages  Message[]
+  downloads Download[]
+
+  @@index([roomId])
+}
+
+enum MessageKind {
+  TEXT
+  CODE
+  FILE
+}
+
+model Message {
+  id        String      @id @default(cuid())
+  roomId    String
+  authorId  String
+  kind      MessageKind
+  body      String      @default("")
+  language  String?
+  createdAt DateTime    @default(now())
+  // Made by the sender's browser, so a message resent after a dropped connection is stored once.
+  nonce     String?
+
+  room   Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  author Participant @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  file   SharedFile?
+
+  @@unique([authorId, nonce])
+  @@index([roomId, createdAt])
+}
+
+enum FileStatus {
+  AVAILABLE  // on the server, can be downloaded
+  DOWNLOADED // a receiver proved they got every byte, server copy deleted
+  EXPIRED    // 5 minutes passed, server copy deleted
+}
+
+model SharedFile {
+  id         String     @id @default(cuid())
+  roomId     String
+  messageId  String     @unique
+  name       String
+  mime       String
+  size       Int
+  // Computed while the upload streams in. Never sent to the browser: a receiver
+  // has to produce it from the bytes they received.
+  sha256     String
+  storageKey String     @unique
+  status     FileStatus @default(AVAILABLE)
+  createdAt  DateTime   @default(now())
+  expiresAt  DateTime
+  removedAt  DateTime?
+  takenBy    String?
+
+  room      Room       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  message   Message    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  downloads Download[]
+
+  @@index([status, expiresAt])
+}
+
+// One row per receiver who started a download. verifiedAt is set once the
+// checksum they send back matches.
+model Download {
+  id            String    @id @default(cuid())
+  fileId        String
+  participantId String
+  startedAt     DateTime  @default(now())
+  verifiedAt    DateTime?
+
+  file        SharedFile  @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@unique([fileId, participantId])
+}

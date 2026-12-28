@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+/*
+ * The look comes from parking meters and road signs: enamel petrol, signal yellow, and
+ * one tick per minute. Yellow means time left or "press this", coral means nearly out,
+ * green means the file is safe on your device.
+ */
+:root {
+  color-scheme: dark;
+  --ground: #0e2b30;
+  --surface: #153a40;
+  --raised: #1e4b52;
+  --line: #2d6068;
+  --text: #ebf4f2;
+  --muted: #a3c3c0;
+  --tick: #ffc845;
+  --spent: #2d6068;
+  --flag: #ff8a70;
+  --ok: #8ae3b8;
+  --mine: #22565f;
+  --code: #0a2125;
+  --action: #ffc845;
+  --action-hover: #ffd772;
+  --on-action: #10272b;
+  /* An admin can replace the colors above, see lib/theme.ts. */
+
+  --hl-comment: #7fa5a3;
+  --hl-keyword: #ffc845;
+  --hl-string: #8ae3b8;
+  --hl-number: #ff9f87;
+  --hl-title: #8fd3f0;
+  --hl-attr: #d6c3f5;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --ground: #e4edec;
+  --surface: #ffffff;
+  --raised: #eff5f4;
+  --line: #bccfce;
+  --text: #0e2b30;
+  --muted: #486568;
+  --tick: #0d6976;
+  --spent: #bccfce;
+  --flag: #b8351d;
+  --ok: #17704a;
+  --mine: #cbe4e2;
+  --code: #f3f8f7;
+
+  --hl-comment: #5b7779;
+  --hl-keyword: #8a3c9c;
+  --hl-string: #17704a;
+  --hl-number: #b8351d;
+  --hl-title: #0b5d8f;
+  --hl-attr: #7a5200;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-tick: var(--tick);
+  --color-spent: var(--spent);
+  --color-flag: var(--flag);
+  --color-ok: var(--ok);
+  --color-mine: var(--mine);
+  --color-code: var(--code);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --font-sans: "Overpass Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Overpass Mono Variable", ui-monospace, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--ground);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  button,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--tick);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn-action,
+  .btn-quiet,
+  .btn-danger {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors disabled:opacity-55;
+  }
+  .btn-action {
+    @apply bg-action text-on-action hover:bg-action-hover;
+  }
+  .btn-quiet {
+    @apply border border-line text-text hover:bg-raised;
+  }
+  .btn-danger {
+    @apply bg-flag text-ground;
+  }
+  .btn-icon {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-text;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-lg border border-line bg-surface px-3.5 text-base text-text placeholder:text-muted;
+  }
+}
+
+/* The dial on the home page fills up once, then stays still. */
+@keyframes light-up {
+  from {
+    stroke: var(--spent);
+  }
+}
+@keyframes needle-up {
+  from {
+    transform: rotate(var(--from));
+  }
+}
+.dial-tick {
+  animation: light-up 0.2s linear both;
+}
+.dial-needle {
+  animation: needle-up 0.95s cubic-bezier(0.3, 0.1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dial-tick,
+  .dial-needle {
+    animation: none;
+  }
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--hl-comment);
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-meta {
+  color: var(--hl-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition {
+  color: var(--hl-string);
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-deletion {
+  color: var(--hl-number);
+}
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-built_in {
+  color: var(--hl-title);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-type,
+.hljs-property {
+  color: var(--hl-attr);
+}

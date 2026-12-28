@@ -1,0 +1,24 @@
+# docker compose -f docker-compose.desktop.yml up -d
+#
+# For Docker Desktop on Windows and Mac, or anywhere the app shouldn't use the host's network.
+# Docker publishes the port here, so change it with APP_PORT in .env instead of in the admin panel.
+services:
+  app:
+    build: .
+    image: sharing-point
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${APP_PORT:-4442}:4442"
+    environment:
+      APP_PORT: 4442
+      PORT_FIXED: 1
+      PUBLIC_PORT: ${APP_PORT:-4442}
+      RECAPTCHA_HOST: ${RECAPTCHA_HOST:-}
+    volumes:
+      - ./data:/app/data
+      - ./attachments:/app/attachments
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"
