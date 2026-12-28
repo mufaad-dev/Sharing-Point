@@ -12,7 +12,8 @@ import { lockedError, mayEnter } from "./site-lock";
  * Every request passes here before Next or Socket.IO sees it. The rules:
  *  - before the setup is finished, only the setup works, on any address;
  *  - after that, the site itself only answers on its domain;
- *  - if an admin locked it with a password, it only answers people who entered that;
+ *  - if an admin locked it with a password, it only answers people who entered that. The password
+ *    page and what a phone fetches to install the site stay open, because that comes without cookies;
  *  - the admin panel also answers on ip:port, so it can be reached before the domain works.
  */
 export type Verdict = "pass" | "answered";
@@ -31,6 +32,8 @@ function isAdminTraffic(path: string) {
     (process.env.NODE_ENV === "development" && path.startsWith("/__next"))
   );
 }
+
+const OPEN_WHEN_LOCKED = ["/unlock", "/api/unlock", "/app.webmanifest", "/sw.js"];
 
 export function gate(req: IncomingMessage, res: ServerResponse): Verdict {
   const raw = (req.url ?? "/").split("?")[0];
@@ -60,7 +63,7 @@ export function gate(req: IncomingMessage, res: ServerResponse): Verdict {
   if (isMainSite(req.headers.host)) {
     if (client.proxied) noteVisit(client.https);
     // The live chat checks the password itself, because it shares its address with the admin panel.
-    if (mayEnter(req.headers) || isAdminTraffic(raw) || raw === "/unlock" || raw === "/api/unlock") return "pass";
+    if (mayEnter(req.headers) || isAdminTraffic(raw) || OPEN_WHEN_LOCKED.includes(raw)) return "pass";
     if (!wantsPage) return send(res, 423, { error: lockedError().message });
     res.writeHead(307, { Location: `/unlock?to=${encodeURIComponent(raw)}`, "Cache-Control": "no-store" }).end();
     return "answered";

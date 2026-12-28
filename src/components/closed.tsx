@@ -11,11 +11,11 @@ const ENDINGS: Record<Ending, { title: string; detail: string }> = {
   expired: {
     title: "This sharing point has closed",
     detail:
-      "Its time ran out, so the chat and any files left on the server were deleted. Files you downloaded are still in your Downloads folder.",
+      "Its time ran out, so the chat, its voice messages and any files left on the server were deleted. Files you downloaded are still in your Downloads folder.",
   },
   admin: {
     title: "An admin closed this sharing point",
-    detail: "The chat and any files left on the server were deleted. Files you downloaded are still in your Downloads folder.",
+    detail: "The chat, its voice messages and any files left on the server were deleted. Files you downloaded are still in your Downloads folder.",
   },
   removed: {
     title: "An admin removed you",

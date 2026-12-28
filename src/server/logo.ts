@@ -19,8 +19,13 @@ function kindOf(data: Buffer): string | null {
   return null;
 }
 
-/** Saves a logo sent as base64 and returns its file name. The name changes with the content, so browsers never show an old one. */
-export async function storeLogo(base64: string) {
+const iconName = (logo: string) => logo.replace(/\.\w+$/, ".icon.png");
+
+/**
+ * Saves a logo sent as base64 and returns its file name. The name changes with the content, so browsers never show an old one.
+ * `icon` is the same logo as a PNG, drawn by the admin's browser: that can open every format and has the fonts an SVG may need.
+ */
+export async function storeLogo(base64: string, icon?: string | null) {
   const data = Buffer.from(base64, "base64");
   if (data.length > MAX_LOGO_BYTES) throw new HttpError(413, "Use a logo under 2 MB.");
   const kind = kindOf(data);
@@ -28,11 +33,14 @@ export async function storeLogo(base64: string) {
   const name = `logo-${createHash("sha256").update(data).digest("hex").slice(0, 16)}.${kind}`;
   await mkdir(config.brandDir, { recursive: true });
   await writeFile(path.join(config.brandDir, name), data);
+  const png = Buffer.from(icon ?? "", "base64");
+  if (kindOf(png) === "png") await writeFile(path.join(config.brandDir, iconName(name)), png);
   return name;
 }
 
 export async function deleteLogo(name: string | null) {
-  if (name && name !== settings().logoFile) await rm(path.join(config.brandDir, name), { force: true });
+  if (!name || name === settings().logoFile) return;
+  for (const file of [name, iconName(name)]) await rm(path.join(config.brandDir, file), { force: true });
 }
 
 export async function readLogo() {
@@ -40,6 +48,16 @@ export async function readLogo() {
   if (!name) return null;
   const data = await readFile(path.join(config.brandDir, name)).catch(() => null);
   return data && { data, type: TYPES[name.split(".").pop()!] };
+}
+
+/** The logo in a form an app icon can be made from, and how much wider than high it is. */
+export async function readLogoForIcon() {
+  const name = settings().logoFile;
+  if (!name) return null;
+  const png = await readFile(path.join(config.brandDir, iconName(name))).catch(() => null);
+  if (png) return { data: png, type: TYPES.png, ratio: png.readUInt32BE(16) / png.readUInt32BE(20) };
+  // Uploaded before app icons existed. WebP can't be drawn here, so those get the standard icon until the logo is saved again.
+  return name.endsWith(".webp") ? null : { ...(await readLogo())!, ratio: 1 };
 }
 
 export function logoUrl() {

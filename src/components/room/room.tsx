@@ -14,8 +14,10 @@ import { RoomHeader } from "./room-header";
 import { SidePanel } from "./side-panel";
 import { useLocalFiles } from "./use-local-files";
 import { useRoom, type Ending } from "./use-room";
+import { useVisibleArea } from "./use-visible-area";
 
 export function Room({ code, limits, me, onEnd }: { code: string; limits: Limits; me: Me; onEnd: (ending: Ending) => void }) {
+  useVisibleArea();
   const room = useRoom(code, onEnd);
   const local = useLocalFiles(code);
   const [pending, setPending] = useState<PendingUpload[]>([]);
@@ -77,7 +79,7 @@ export function Room({ code, limits, me, onEnd }: { code: string; limits: Limits
 
   return (
     <div
-      className="flex h-dvh flex-col"
+      className="@container-[size]/room fixed inset-x-0 top-(--visible-top,0px) flex h-(--visible-height,100dvh) flex-col"
       onDragOver={(e) => {
         if (!hasFiles(e)) return;
         e.preventDefault();
@@ -106,7 +108,7 @@ export function Room({ code, limits, me, onEnd }: { code: string; limits: Limits
             onRetry={(p) => void send(p.id, p.file)}
             onDismiss={dismiss}
           />
-          <Composer ask={room.ask} onSent={addMessage} onFiles={sendFiles} />
+          <Composer code={code} ask={room.ask} onSent={addMessage} onFiles={sendFiles} />
           {dragging && (
             <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-2xl border-2 border-dashed border-tick bg-surface/95">
               <p className="flex items-center gap-3 text-xl font-bold">

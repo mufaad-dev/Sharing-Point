@@ -1,6 +1,6 @@
 # Sharing Point
 
-A temporary room for passing messages, code and files between people. Rooms delete themselves after 30 minutes. Files leave the server after 5, or as soon as the receiver has them.
+A temporary room for passing messages, voice messages, code and files between people. Rooms delete themselves after 30 minutes. Files leave the server after 5, or as soon as the receiver has them. Phones and computers can install the site as an app.
 
 You host it yourself, under your own name, logo, colors and domain. An admin panel shows the open rooms and holds every setting.
 
@@ -41,7 +41,7 @@ The table goes by the address the browser asks for, so it keeps visitors on the 
 
 ## Admin panel
 
-- **Rooms:** every open room, live. Who is connected, from which device and IP address, the chat, and the files. Remove a person, delete a file, renew or delete a room.
+- **Rooms:** every open room, live. Who is connected, from which device and IP address, the chat, the voice messages and the files. Remove a person, delete a file or a voice message, renew or delete a room.
 - **Appearance:** name, logo, texts, two colors that set the whole dark and light theme, and which theme comes first.
 - **Domain:** the domain, a check of everything between it and the app, the setup script, the nginx or Apache file, and the port.
 - **Sharing:** how long rooms and files last, size limits, a password for the whole site, reCAPTCHA keys, and the cron line.
@@ -56,7 +56,7 @@ Everything is in two folders next to `docker-compose.yml`:
 | Folder | Holds |
 | --- | --- |
 | `data` | The database with all settings, and the logo |
-| `attachments` | Shared files waiting to be downloaded |
+| `attachments` | Shared files waiting to be downloaded, and the voice messages of open rooms |
 
 `docker compose down`, updates and rebuilds don't touch them. To back up the site, stop the app and copy `data`.
 
@@ -86,7 +86,7 @@ You can run it again at any time, for example after changing the port. The page 
 
 ## Before going live
 
-1. **HTTPS.** Press **Verify now** on the Domain page. All four checks should be green.
+1. **HTTPS.** Press **Verify now** on the Domain page. All four checks should be green. Browsers only allow the microphone and installing the app over HTTPS.
 2. **reCAPTCHA.** Without your own keys, the app uses Google's public test keys, which approve everyone. [Create a key](https://www.google.com/recaptcha/admin/create) of the type Challenge (v2) with the "I'm not a robot" checkbox, add your domain to it, and enter the site key and the secret key in the setup or under Sharing. In the Google Cloud console, the secret is called the "legacy secret key".
 3. **One copy.** Live updates are held in memory and files are on local disk, so run a single container. Serverless hosts like Vercel won't work.
 
@@ -101,21 +101,40 @@ From then on the card in the chat opens the copy on that device. Browsers don't 
 
 The first verified download deletes the file, so in a room with three people the third one has to ask for it again. That rule is the last few lines of `src/app/api/rooms/[code]/files/[id]/received/route.ts`. An admin downloading a file doesn't count.
 
+## Voice messages
+
+The microphone next to the message box records up to 3 minutes. The recorder stops by itself at that point, and the server measures every recording and refuses longer ones. People can listen before they send.
+
+A voice message has no time limit of its own, and playing it doesn't delete it. It stays on the server until its room expires or an admin deletes the room, and is then removed from the disk together with the chat. An admin can also delete a single one.
+
+Browsers record in the format they know: AAC in Safari and most versions of Chrome and Edge, Opus in Firefox. Current browsers play both. iPhones older than iOS 18.4 may not play Opus, and then offer to save the recording instead.
+
+A full 3 minutes takes about 1.4 MB. It counts toward the size limit of the room.
+
+## Installing it as an app
+
+Over HTTPS, phones and computers can add the site to the home screen or the app list. It then opens in its own window, under your name, with your logo on your background color.
+
+- **Android, Windows, Mac and Linux with Chrome or Edge:** the **Install app** button at the top of the home page.
+- **iPhone and iPad:** the same button shows the steps, because only the Share menu can do it there.
+
+There is nothing to set up. Name, colors and icon come from the Appearance page. If your logo was uploaded before this was added, upload it there once more, so the icon is made from it in full quality. The installed app needs a connection. Without one it shows a page that says so, and nothing from a room is ever kept for offline use.
+
 ## How a room gets deleted
 
-Deleting the room row cascades to messages, people and file records, and its folder on disk goes with it. SQLite runs with `secure_delete`, so deleted text is overwritten rather than left in the database file. Open screens are told at the same moment and drop the chat.
+Deleting the room row cascades to messages, people, and the records of files and voice messages, and its folder on disk goes with it. SQLite runs with `secure_delete`, so deleted text is overwritten rather than left in the database file. Open screens are told at the same moment and drop the chat.
 
 The app checks for expired rooms and files every 5 seconds. The cron URLs are a second safety net, and the Sharing page has the line for your crontab:
 
 | URL | What it does |
 | --- | --- |
 | `/api/cron/files` | Deletes files past their time |
-| `/api/cron/rooms` | Deletes expired rooms with their chat, people and files |
+| `/api/cron/rooms` | Deletes expired rooms with their chat, voice messages, people and files |
 | `/api/cron/all` | Both, plus any stray files left on disk by a crash |
 
 ## Live connection
 
-Chat, presence, renewals and the admin panel run over Socket.IO on the same port as the site. It starts with a WebSocket and falls back to plain requests on networks that block those. After a dropped connection or a restart of the app, browsers reconnect by themselves and catch up, and a message sent twice is stored once. Files travel over normal HTTP, so they can stream to and from disk.
+Chat, presence, renewals and the admin panel run over Socket.IO on the same port as the site. It starts with a WebSocket and falls back to plain requests on networks that block those. After a dropped connection or a restart of the app, browsers reconnect by themselves and catch up, and a message sent twice is stored once. Files and voice messages travel over normal HTTP, so they can stream to and from disk.
 
 ## Develop
 
@@ -136,6 +155,10 @@ The database is created and updated when the app starts. After changing `prisma/
 | `src/server/gate.ts` | Who may open what |
 | `src/server/site-lock.ts` | The password for the whole site |
 | `src/server/realtime.ts` | Socket.IO |
+| `src/components/room/use-visible-area.ts` | Fits the chat above a phone's keyboard |
+| `src/lib/recorder.ts` | Records voice messages in the browser |
+| `src/server/recording.ts` | Measures them on the server |
+| `src/server/app-icon.tsx` | Draws the app icons |
 | `src/lib/proxy-config.ts` | The nginx and Apache files |
 | `src/lib/setup-script.ts` | The script that connects the domain and gets the certificate |
 | `src/server/domain.ts` | Checks the domain and its certificate |

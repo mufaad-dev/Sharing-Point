@@ -46,7 +46,7 @@ export async function closeRoom(roomId: string) {
 }
 
 /**
- * Deletes an expired room and everything in it: chat, people, file records and files on disk.
+ * Deletes an expired room and everything in it: chat, people, file records, and the files and voice messages on disk.
  * The expiry check is part of the delete, so a renewal at the last second wins.
  */
 export async function removeExpiredRoom(roomId: string): Promise<boolean> {

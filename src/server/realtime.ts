@@ -17,13 +17,13 @@ import { rateLimit } from "./rate-limit";
 import { renewRoom } from "./rooms";
 import { cookieName, requireMember } from "./session";
 import { lockedError, mayEnter } from "./site-lock";
-import { messageView, peopleView, snapshotOf } from "./views";
+import { MESSAGE_PARTS, messageView, peopleView, snapshotOf } from "./views";
 
 /**
  * Socket.IO, on the same port as everything else. Two separate channels:
- *  /room   people in a sharing point: chat, presence, renewals, file news
+ *  /room   people in a sharing point: chat, presence, renewals, file and voice news
  *  /panel  signed-in admins: the live room list and the room they're looking at
- * Files themselves travel over plain HTTP, which can stream them to and from disk.
+ * Files and recordings themselves travel over plain HTTP, which can stream them to and from disk.
  */
 interface RoomData {
   roomId: string;
@@ -184,9 +184,8 @@ async function welcomePerson(socket: RoomSocket) {
     answer(reply, async () => {
       const message = parse(MessageBody, data);
       const { room, me } = await member();
-      const include = { author: { select: { name: true } }, file: true } as const;
       // A resend after a lost reply: hand back the one that was stored the first time.
-      const stored = await db.message.findUnique({ where: { authorId_nonce: { authorId: me.id, nonce: message.nonce } }, include });
+      const stored = await db.message.findUnique({ where: { authorId_nonce: { authorId: me.id, nonce: message.nonce } }, include: MESSAGE_PARTS });
       if (stored) return messageView(stored);
 
       rateLimit(`message:${me.id}`, 20, 10_000);
@@ -194,7 +193,7 @@ async function welcomePerson(socket: RoomSocket) {
       const view = messageView(
         await db.message.create({
           data: { roomId: room.id, authorId: me.id, kind: message.kind, body: message.body, language, nonce: message.nonce },
-          include,
+          include: MESSAGE_PARTS,
         }),
       );
       publish(room.id, { type: "message", message: view });

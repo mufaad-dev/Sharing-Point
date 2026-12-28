@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SiteName } from "./brand";
+import { InstallApp } from "./install-app";
 import { ThemeToggle } from "./theme-toggle";
 
 export function TopBar() {
@@ -8,7 +9,10 @@ export function TopBar() {
       <Link href="/" className="min-w-0">
         <SiteName />
       </Link>
-      <ThemeToggle />
+      <div className="flex shrink-0 items-center">
+        <InstallApp />
+        <ThemeToggle />
+      </div>
     </header>
   );
 }

@@ -1,30 +1,53 @@
 "use client";
 
-import { Code, Paperclip, SendHorizontal } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { Code, Mic, Paperclip, SendHorizontal } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { messageOf } from "@/lib/api";
 import { LANGUAGES } from "@/lib/languages";
 import { makeNonce, type Ask } from "@/lib/socket";
 import type { MessageView, RoomToServer } from "@/lib/types";
+import { VoiceRecorder } from "./voice-recorder";
 
-export function Composer({ ask, onSent, onFiles }: { ask: Ask<RoomToServer>; onSent: (m: MessageView) => void; onFiles: (files: File[]) => void }) {
+interface Props {
+  code: string;
+  ask: Ask<RoomToServer>;
+  onSent: (m: MessageView) => void;
+  onFiles: (files: File[]) => void;
+}
+
+/** A button that is pressed takes the focus from the text box, and with it the phone's keyboard. */
+const keepKeyboard = (e: MouseEvent) => e.preventDefault();
+
+export function Composer({ code, ask, onSent, onFiles }: Props) {
   const [text, setText] = useState("");
   const [isCode, setIsCode] = useState(false);
   const [language, setLanguage] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [speaking, setSpeaking] = useState(false);
   // Sending the same draft again reuses its number, so the server can tell it already has it.
   const draft = useRef({ key: "", nonce: "" });
   const input = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const microphone = useRef<HTMLButtonElement>(null);
 
-  // Grow with the content, up to a limit.
+  const doneSpeaking = useCallback((problem = "") => {
+    setSpeaking(false);
+    setError(problem);
+  }, []);
+  // The buttons of the recorder are gone, so put the keyboard back where it came from.
+  useEffect(() => {
+    if (!speaking) return;
+    return () => microphone.current?.focus();
+  }, [speaking]);
+
+  // Grow with the content. The stylesheet sets the limit, from the height that is left above the keyboard.
   useLayoutEffect(() => {
     const el = input.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, window.innerHeight * 0.4)}px`;
-  }, [text, isCode]);
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text, isCode, speaking]);
 
   async function send() {
     if (!text.trim() || sending) return;
@@ -43,7 +66,7 @@ export function Composer({ ask, onSent, onFiles }: { ask: Ask<RoomToServer>; onS
         ),
       );
       draft.current = { key: "", nonce: "" };
-      setText("");
+      setText((now) => (now.startsWith(text) ? now.slice(text.length) : now)); // Keeps what was typed while it was sending.
       setIsCode(false);
     } catch (e) {
       setError(messageOf(e)); // The text stays in the box, ready to send again.
@@ -83,12 +106,13 @@ export function Composer({ ask, onSent, onFiles }: { ask: Ask<RoomToServer>; onS
   return (
     <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-5">
       <div className="mx-auto max-w-3xl">
+        {speaking && <VoiceRecorder code={code} onSent={onSent} onClose={doneSpeaking} />}
         {error && (
           <p role="alert" className="px-1 pb-2 text-flag">
             {error}
           </p>
         )}
-        <div className="rounded-2xl border border-line bg-surface focus-within:border-tick">
+        <div className={`rounded-2xl border border-line bg-surface focus-within:border-tick ${speaking ? "hidden" : ""}`}>
           <textarea
             ref={input}
             rows={1}
@@ -100,7 +124,7 @@ export function Composer({ ask, onSent, onFiles }: { ask: Ask<RoomToServer>; onS
             aria-label={isCode ? "Code" : "Message"}
             spellCheck={!isCode}
             autoCapitalize={isCode ? "none" : undefined}
-            className={`block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 leading-relaxed outline-none placeholder:text-muted ${isCode ? "min-h-28 font-mono text-base whitespace-pre sm:text-[0.9rem]" : "text-base"}`}
+            className={`block max-h-[40cqh] w-full resize-none bg-transparent px-4 pt-3.5 pb-1 leading-relaxed outline-none placeholder:text-muted ${isCode ? "min-h-[min(7rem,40cqh)] font-mono text-base whitespace-pre sm:text-[0.9rem]" : "text-base"}`}
           />
           <div className="flex items-center gap-1 p-1.5">
             <input
@@ -123,9 +147,23 @@ export function Composer({ ask, onSent, onFiles }: { ask: Ask<RoomToServer>; onS
               <Paperclip className="size-5" aria-hidden />
             </button>
             <button
+              ref={microphone}
+              type="button"
+              className="btn-icon"
+              onClick={() => {
+                setError("");
+                setSpeaking(true);
+              }}
+              aria-label="Record a voice message"
+              title="Record a voice message"
+            >
+              <Mic className="size-5" aria-hidden />
+            </button>
+            <button
               type="button"
               className={`btn-icon w-auto gap-2 px-3 font-semibold ${isCode ? "bg-raised text-text" : ""}`}
               aria-pressed={isCode}
+              onMouseDown={keepKeyboard}
               onClick={() => {
                 setIsCode(!isCode);
                 input.current?.focus();
@@ -149,13 +187,13 @@ export function Composer({ ask, onSent, onFiles }: { ask: Ask<RoomToServer>; onS
                 ))}
               </select>
             )}
-            <button type="button" className="btn-action ml-auto px-3 sm:px-4" onClick={send} disabled={!text.trim() || sending}>
+            <button type="button" className="btn-action ml-auto px-3 sm:px-4" onMouseDown={keepKeyboard} onClick={send} disabled={!text.trim() || sending}>
               <SendHorizontal className="size-5" aria-hidden />
               <span className="translate-y-px max-sm:sr-only">Send</span>
             </button>
           </div>
         </div>
-        {isCode && <p className="hidden px-1 pt-2 text-sm text-muted sm:block">Enter adds a line. Ctrl+Enter or ⌘+Enter sends.</p>}
+        {isCode && !speaking && <p className="hidden px-1 pt-2 text-sm text-muted sm:block">Enter adds a line. Ctrl+Enter or ⌘+Enter sends.</p>}
       </div>
     </div>
   );

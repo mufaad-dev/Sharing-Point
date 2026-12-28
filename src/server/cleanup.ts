@@ -20,12 +20,14 @@ export async function cleanRooms() {
 }
 
 export async function cleanOrphans() {
-  const [rooms, files] = await Promise.all([
+  const [rooms, files, voices] = await Promise.all([
+    // Voice messages have no time limit of their own. They're only strays once their room is gone.
     db.room.findMany({ select: { id: true } }),
     db.sharedFile.findMany({ where: { status: "AVAILABLE" }, select: { roomId: true, storageKey: true } }),
+    db.voice.findMany({ where: { removedAt: null }, select: { roomId: true, storageKey: true } }),
   ]);
   const roomIds = new Set(rooms.map((r) => r.id));
-  const wanted = new Set(files.map((f) => `${f.roomId}/${f.storageKey}`));
+  const wanted = new Set([...files, ...voices].map((f) => `${f.roomId}/${f.storageKey}`));
   return {
     orphansRemoved: await deleteOrphans(
       (roomId, key) => wanted.has(`${roomId}/${key}`),

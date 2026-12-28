@@ -26,7 +26,7 @@ export function Sharing() {
 
       <FormSection
         title="Time and size"
-        intro="A new room time applies to rooms opened or renewed from now on, and a new file time to files sent from now on."
+        intro="A new room time applies to rooms opened or renewed from now on, and a new file time to files sent from now on. Voice messages can be up to 3 minutes long and stay until their room closes."
         onSave={() => save({ roomMinutes, fileMinutes, maxFileMb, maxRoomMb })}
       >
         <div className="grid gap-6 sm:grid-cols-2">
@@ -42,7 +42,16 @@ export function Sharing() {
             max={10000}
             required
           />
-          <NumberField label="Most a room can hold at once" unit="MB" value={maxRoomMb} onChange={setMaxRoom} min={1} max={100000} required />
+          <NumberField
+            label="Most a room can hold at once"
+            unit="MB"
+            hint="Files and voice messages together."
+            value={maxRoomMb}
+            onChange={setMaxRoom}
+            min={1}
+            max={100000}
+            required
+          />
         </div>
       </FormSection>
 

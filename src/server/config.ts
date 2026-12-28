@@ -18,7 +18,7 @@ const TEST_SECRET_KEY = "6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe";
  */
 export const config = {
   databaseFile,
-  /** Uploads waiting to be downloaded. */
+  /** Uploads waiting to be downloaded, and voice messages. */
   storageDir: inApp(process.env.STORAGE_DIR ?? "./attachments"),
   /** The logo, next to the database. */
   brandDir: path.join(path.dirname(databaseFile), "brand"),

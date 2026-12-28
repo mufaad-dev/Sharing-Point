@@ -27,6 +27,9 @@ const certbot = (server: string, domain: string) => [
   `sudo certbot --${server} -d ${domain}`,
 ];
 
+/** In MB. Voice messages and logos have to fit too, however small the limit for files is. */
+const bodyLimit = (maxFileMb: number) => Math.max(maxFileMb, 10);
+
 function nginx({ domain, target, port, maxFileMb, certificate }: ProxyOptions): ProxyFile {
   const name = `${domain}.conf`;
   const upstream = `http://${target}:${port}`;
@@ -36,7 +39,7 @@ function nginx({ domain, target, port, maxFileMb, certificate }: ProxyOptions): 
   const body = `server_name ${domain};
 
     # Files are checked against the limit in the admin panel. Keep this at least as high.
-    client_max_body_size ${maxFileMb}m;
+    client_max_body_size ${bodyLimit(maxFileMb)}m;
 
     # Live chat (Socket.IO) stays connected through here.
     location /socket.io/ {
@@ -105,7 +108,7 @@ function apache({ domain, target, port, maxFileMb, certificate }: ProxyOptions):
     RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}
 
     # Files are checked against the limit in the admin panel. Keep this at least as high.
-    LimitRequestBody ${maxFileMb * 1024 * 1024}
+    LimitRequestBody ${bodyLimit(maxFileMb) * 1024 * 1024}
 
     # Live chat (Socket.IO) stays connected through here.
     RewriteEngine On
