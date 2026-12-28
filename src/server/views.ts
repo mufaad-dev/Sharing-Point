@@ -1,6 +1,6 @@
 import "server-only";
-import type { Message, Participant, SharedFile } from "@/generated/prisma/client";
-import type { FileView, MessageView, PersonView, Snapshot } from "@/lib/types";
+import type { Message, Participant, SharedFile, Voice } from "@/generated/prisma/client";
+import type { FileView, MessageView, PersonView, Snapshot, VoiceView } from "@/lib/types";
 import { isOnline } from "./bus";
 import { db } from "./db";
 
@@ -14,7 +14,14 @@ export const fileView = (f: SharedFile): FileView => ({
   takenBy: f.takenBy,
 });
 
-export const messageView = (m: Message & { author: Pick<Participant, "name">; file: SharedFile | null }): MessageView => ({
+export const voiceView = (v: Voice): VoiceView => ({ id: v.id, ms: v.durationMs, levels: v.levels, removed: v.removedAt !== null });
+
+/** What has to be loaded along with a message to show it. */
+export const MESSAGE_PARTS = { author: { select: { name: true } }, file: true, voice: true } as const;
+
+type LoadedMessage = Message & { author: Pick<Participant, "name">; file: SharedFile | null; voice: Voice | null };
+
+export const messageView = (m: LoadedMessage): MessageView => ({
   id: m.id,
   kind: m.kind,
   body: m.body,
@@ -23,6 +30,7 @@ export const messageView = (m: Message & { author: Pick<Participant, "name">; fi
   authorId: m.authorId,
   authorName: m.author.name,
   file: m.file && fileView(m.file),
+  voice: m.voice && voiceView(m.voice),
 });
 
 export async function peopleView(roomId: string): Promise<PersonView[]> {
@@ -36,7 +44,7 @@ export async function snapshotOf(roomId: string): Promise<Snapshot | null> {
     peopleView(roomId),
     db.message.findMany({
       where: { roomId },
-      include: { author: { select: { name: true } }, file: true },
+      include: MESSAGE_PARTS,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
   ]);

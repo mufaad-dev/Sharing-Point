@@ -17,7 +17,7 @@ services:
       # Everything worth keeping is in these two folders, next to this file. `docker compose down`,
       # updates and rebuilds leave them alone.
       - ./data:/app/data # database, settings and logo
-      - ./attachments:/app/attachments # shared files waiting to be downloaded
+      - ./attachments:/app/attachments # shared files waiting to be downloaded, voice messages
     logging:
       options:
         max-size: 10m

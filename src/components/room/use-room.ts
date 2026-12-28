@@ -4,7 +4,7 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 import { api, ApiError, OFFLINE } from "@/lib/api";
 import { syncClock } from "@/lib/server-clock";
 import { asker, openChannel, type Ask } from "@/lib/socket";
-import type { FileView, MessageView, PersonView, RoomEvent, RoomToClient, RoomToServer } from "@/lib/types";
+import type { MessageView, PersonView, RoomEvent, RoomToClient, RoomToServer } from "@/lib/types";
 
 /** Why a room ended for this person. */
 export type Ending = "expired" | "admin" | "removed";
@@ -22,8 +22,6 @@ type Action = Exclude<RoomEvent, { type: "closed" } | { type: "removed" } | { ty
 const withMessage = (messages: MessageView[], message: MessageView) =>
   messages.some((m) => m.id === message.id) ? messages : [...messages, message];
 
-const withFile = (messages: MessageView[], file: FileView) => messages.map((m) => (m.file?.id === file.id ? { ...m, file } : m));
-
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case "snapshot": {
@@ -33,7 +31,9 @@ function reduce(state: State, action: Action): State {
     case "message":
       return { ...state, messages: withMessage(state.messages, action.message) };
     case "file":
-      return { ...state, messages: withFile(state.messages, action.file) };
+      return { ...state, messages: state.messages.map((m) => (m.file?.id === action.file.id ? { ...m, file: action.file } : m)) };
+    case "voice":
+      return { ...state, messages: state.messages.map((m) => (m.voice?.id === action.voice.id ? { ...m, voice: action.voice } : m)) };
     case "people":
       return { ...state, people: action.people };
     case "renewed":

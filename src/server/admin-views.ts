@@ -8,7 +8,7 @@ import { db } from "./db";
 import { logoUrl } from "./logo";
 import { scriptKey } from "./script-key";
 import { settings } from "./settings";
-import { messageView } from "./views";
+import { MESSAGE_PARTS, messageView } from "./views";
 
 export interface Connection {
   id: string;
@@ -49,7 +49,7 @@ export async function adminRoom(roomId: string, connections: Connection[]): Prom
     where: { id: roomId },
     include: {
       participants: { orderBy: { joinedAt: "asc" } },
-      messages: { include: { author: { select: { name: true } }, file: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+      messages: { include: MESSAGE_PARTS, orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
     },
   });
   if (!room) return null;

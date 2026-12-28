@@ -4,17 +4,32 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { api, ApiError, OFFLINE } from "./api";
 import { forgetLocally, keepLocally } from "./local-files";
+import type { Recording } from "./recorder";
 import type { FileView, MessageView } from "./types";
 
+type OnProgress = (fraction: number) => void;
+
+export const uploadFile = (code: string, file: File, onProgress: OnProgress, signal: AbortSignal) =>
+  upload(`/api/rooms/${code}/files`, file, { "X-File-Name": encodeURIComponent(file.name), "X-File-Type": file.type }, onProgress, signal);
+
+/** Sending the same recording again needs the same nonce, so it can't end up in the chat twice. */
+export const uploadVoice = (code: string, { blob, ms, levels }: Recording, nonce: string, onProgress: OnProgress, signal: AbortSignal) =>
+  upload(
+    `/api/rooms/${code}/voice`,
+    blob,
+    { "X-Voice-Length": String(Math.ceil(ms)), "X-Voice-Levels": levels, "X-Voice-Nonce": nonce },
+    onProgress,
+    signal,
+  );
+
 /** XMLHttpRequest rather than fetch, because only it reports upload progress. */
-export function uploadFile(code: string, file: File, onProgress: (fraction: number) => void, signal: AbortSignal): Promise<MessageView> {
+function upload(url: string, body: Blob, headers: Record<string, string>, onProgress: OnProgress, signal: AbortSignal): Promise<MessageView> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `/api/rooms/${code}/files`);
+    xhr.open("POST", url);
     xhr.responseType = "json";
     xhr.setRequestHeader("Content-Type", "application/octet-stream");
-    xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
-    xhr.setRequestHeader("X-File-Type", file.type);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () =>
       xhr.status === 201
@@ -28,7 +43,7 @@ export function uploadFile(code: string, file: File, onProgress: (fraction: numb
     xhr.onerror = () => reject(new ApiError(0, OFFLINE));
     xhr.onabort = () => reject(new DOMException("Cancelled", "AbortError"));
     signal.addEventListener("abort", () => xhr.abort());
-    xhr.send(file);
+    xhr.send(body);
   });
 }
 

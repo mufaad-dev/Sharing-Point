@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, open, readdir, rename, rm, stat, unlink } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rename, rm, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config";
 import { HttpError } from "./http";
@@ -46,6 +46,9 @@ export async function openStored(roomId: string, key: string) {
     throw error;
   }
 }
+
+/** A whole file in memory, for the small ones that have to be looked into. */
+export const readStored = (roomId: string, key: string) => readFile(filePath(roomId, key));
 
 /** Deleting something that's already gone counts as success. */
 export async function deleteStored(roomId: string, key: string) {

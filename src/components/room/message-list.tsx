@@ -8,6 +8,7 @@ import { CodeBlock } from "./code-block";
 import { FileBadge, FileCard } from "./file-card";
 import { Progress } from "./progress";
 import { Invite } from "./side-panel";
+import { VoiceMessage } from "./voice-message";
 import type { useLocalFiles } from "./use-local-files";
 import type { useRoom } from "./use-room";
 
@@ -93,6 +94,8 @@ export function MessageList({ code, limits, me, room, local, pending, onRetry, o
                       copy={local.copies.get(message.file.id)}
                       onSaved={local.add}
                     />
+                  ) : message.voice ? (
+                    <VoiceMessage code={code} voice={message.voice} mine={mine} author={author} />
                   ) : message.kind === "CODE" ? (
                     <CodeBlock code={message.body} language={message.language} />
                   ) : (
@@ -120,8 +123,8 @@ function Empty({ code, limits, isOwner }: { code: string; limits: Limits; isOwne
         {isOwner ? "Your sharing point is open" : "Nothing shared yet"}
       </h1>
       <p className="mt-2 leading-relaxed text-pretty text-muted">
-        Type a message, paste code, or add files. Each file leaves the server once it&apos;s downloaded, or after{" "}
-        {minutesLabel(limits.fileMinutes)}.
+        Type a message, record your voice, paste code, or add files. Each file leaves the server once it&apos;s downloaded, or after{" "}
+        {minutesLabel(limits.fileMinutes)}. Everything else stays until this closes.
       </p>
       {isOwner && (
         <div className="mt-6 lg:hidden">

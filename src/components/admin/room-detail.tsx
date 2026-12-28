@@ -6,10 +6,11 @@ import { useEffect, useState } from "react";
 import { messageOf } from "@/lib/api";
 import { clock, fileSize, minutesLabel, timeOfDay } from "@/lib/format";
 import { useServerNow } from "@/lib/server-clock";
-import type { AdminPerson, AdminRoom, FileView, MessageView } from "@/lib/types";
+import type { AdminPerson, AdminRoom, FileView, MessageView, VoiceView } from "@/lib/types";
 import { Alert } from "../form";
 import { CodeBlock } from "../room/code-block";
 import { FileBadge } from "../room/file-card";
+import { VoicePlayer } from "../room/voice-player";
 import { Ticks } from "../ticks";
 import { useLive } from "./live";
 import { usePanel } from "./shell";
@@ -173,12 +174,40 @@ function Entry({ message, room }: { message: MessageView; room: AdminRoom }) {
       </p>
       {message.file ? (
         <File file={message.file} roomId={room.id} />
+      ) : message.voice ? (
+        <Voice voice={message.voice} author={message.authorName} roomId={room.id} />
       ) : message.kind === "CODE" ? (
         <CodeBlock code={message.body} language={message.language} />
       ) : (
         <p className="leading-relaxed break-words whitespace-pre-wrap">{message.body}</p>
       )}
     </li>
+  );
+}
+
+function Voice({ voice, author, roomId }: { voice: VoiceView; author: string; roomId: string }) {
+  const { act } = useLive();
+  if (voice.removed) return <p className="text-muted">Voice message, deleted by an admin.</p>;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-surface p-4">
+      <div className="min-w-0 max-w-sm flex-1 basis-56">
+        <VoicePlayer src={`/api/admin/voice/${voice.id}`} ms={voice.ms} levels={voice.levels} label={`${author}'s voice message`} />
+      </div>
+      <div className="ml-auto">
+        <ConfirmButton
+          quiet
+          accessibleLabel={`Delete ${author}'s voice message`}
+          label={
+            <>
+              <Trash2 className="size-4" aria-hidden />
+              <span className="translate-y-px">Delete</span>
+            </>
+          }
+          confirm="Delete voice message"
+          onConfirm={() => act({ do: "delete-voice", roomId, voiceId: voice.id })}
+        />
+      </div>
+    </div>
   );
 }
 

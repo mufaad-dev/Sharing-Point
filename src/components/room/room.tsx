@@ -106,7 +106,7 @@ export function Room({ code, limits, me, onEnd }: { code: string; limits: Limits
             onRetry={(p) => void send(p.id, p.file)}
             onDismiss={dismiss}
           />
-          <Composer ask={room.ask} onSent={addMessage} onFiles={sendFiles} />
+          <Composer code={code} ask={room.ask} onSent={addMessage} onFiles={sendFiles} />
           {dragging && (
             <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-2xl border-2 border-dashed border-tick bg-surface/95">
               <p className="flex items-center gap-3 text-xl font-bold">

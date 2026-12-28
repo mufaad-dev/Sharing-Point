@@ -1,4 +1,4 @@
-export type MessageKind = "TEXT" | "CODE" | "FILE";
+export type MessageKind = "TEXT" | "CODE" | "FILE" | "VOICE";
 export type FileStatus = "AVAILABLE" | "DOWNLOADED" | "EXPIRED";
 
 export interface PersonView {
@@ -18,6 +18,15 @@ export interface FileView {
   takenBy: string | null;
 }
 
+export interface VoiceView {
+  id: string;
+  /** How long it plays, in milliseconds. */
+  ms: number;
+  /** How loud it is from start to end, one hex digit per tick. */
+  levels: string;
+  removed: boolean;
+}
+
 export interface MessageView {
   id: string;
   kind: MessageKind;
@@ -27,6 +36,7 @@ export interface MessageView {
   authorId: string;
   authorName: string;
   file: FileView | null;
+  voice: VoiceView | null;
 }
 
 export interface Snapshot {
@@ -41,6 +51,7 @@ export type RoomEvent =
   | { type: "snapshot"; snapshot: Snapshot }
   | { type: "message"; message: MessageView }
   | { type: "file"; file: FileView }
+  | { type: "voice"; voice: VoiceView }
   | { type: "people"; people: PersonView[] }
   | { type: "renewed"; expiresAt: number; now: number }
   | { type: "closed"; reason: "expired" | "admin" }
@@ -118,7 +129,8 @@ export type AdminAction =
   | { do: "close-room"; roomId: string }
   | { do: "renew-room"; roomId: string }
   | { do: "remove-person"; roomId: string; personId: string }
-  | { do: "delete-file"; roomId: string; fileId: string };
+  | { do: "delete-file"; roomId: string; fileId: string }
+  | { do: "delete-voice"; roomId: string; voiceId: string };
 
 export interface AdminToClient {
   overview: (overview: AdminOverview) => void;
@@ -193,3 +205,6 @@ export interface AdminSettings {
 export const MAX_TEXT = 20_000;
 export const MAX_CODE = 200_000;
 export const MAX_NAME = 40;
+export const MAX_VOICE_MS = 3 * 60_000;
+/** Room for 3 minutes in the best quality a browser might pick by itself. The recorder asks for about 1.4 MB. */
+export const MAX_VOICE_BYTES = 6 * 1024 * 1024;

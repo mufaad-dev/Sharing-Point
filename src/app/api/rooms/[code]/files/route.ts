@@ -3,18 +3,15 @@ import { config } from "@/server/config";
 import { db } from "@/server/db";
 import { closedError, HttpError, route } from "@/server/http";
 import { rateLimit } from "@/server/rate-limit";
+import { withRoomSpace } from "@/server/room-space";
 import { findOpenRoom } from "@/server/rooms";
 import { requireMember } from "@/server/session";
 import { deleteStored, saveUpload } from "@/server/storage";
-import { messageView } from "@/server/views";
+import { MESSAGE_PARTS, messageView } from "@/server/views";
 
 export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ code: string }> };
-
-const store = globalThis as unknown as { __spUploading?: Map<string, number> };
-/** Bytes being uploaded right now per room, so parallel uploads can't slip past the room limit. */
-const uploading: Map<string, number> = (store.__spUploading ??= new Map());
 
 function readName(request: Request) {
   let name = "";
@@ -50,22 +47,8 @@ export const POST = route(async (request: Request, { params }: Context) => {
   const maxMb = Math.floor(config.maxFileBytes / 1024 / 1024);
   if (declared > config.maxFileBytes) throw new HttpError(413, `Files can be up to ${maxMb} MB.`);
 
-  const held = await db.sharedFile.aggregate({ where: { roomId: room.id, status: "AVAILABLE" }, _sum: { size: true } });
-  const inFlight = uploading.get(room.id) ?? 0;
-  if ((held._sum.size ?? 0) + inFlight + declared > config.maxRoomBytes) {
-    throw new HttpError(413, "This sharing point is holding too much right now. Wait for a file to be downloaded or to expire.");
-  }
-
-  uploading.set(room.id, inFlight + declared);
-  let saved: Awaited<ReturnType<typeof saveUpload>>;
-  try {
-    saved = await saveUpload(room.id, request.body, declared);
-  } finally {
-    const left = (uploading.get(room.id) ?? 0) - declared;
-    if (left > 0) uploading.set(room.id, left);
-    else uploading.delete(room.id);
-  }
-
+  const body = request.body;
+  const saved = await withRoomSpace(room.id, declared, () => saveUpload(room.id, body, declared));
   try {
     if (saved.size !== declared) throw new HttpError(400, "The upload was cut off. Send it again.");
     if (!(await findOpenRoom(code))) throw closedError();
@@ -88,7 +71,7 @@ export const POST = route(async (request: Request, { params }: Context) => {
           },
         },
       },
-      include: { author: { select: { name: true } }, file: true },
+      include: MESSAGE_PARTS,
     });
     const view = messageView(message);
     publish(room.id, { type: "message", message: view });
