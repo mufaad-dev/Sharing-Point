@@ -2,6 +2,7 @@
 
 import { io, type Socket } from "socket.io-client";
 import { ApiError, OFFLINE } from "./api";
+import { LOOK } from "./app-update";
 import type { Ack, Reply } from "./types";
 
 /**
@@ -9,7 +10,7 @@ import type { Ack, Reply } from "./types";
  * a network blocks those. After a drop it keeps trying, every half second at first, then every 5.
  */
 export function openChannel<In extends object, Out extends object>(channel: "/room" | "/panel", auth: object = {}): Socket<In, Out> {
-  return io(channel, {
+  const socket = io(channel, {
     auth,
     forceNew: true,
     transports: ["websocket", "polling"],
@@ -17,7 +18,10 @@ export function openChannel<In extends object, Out extends object>(channel: "/ro
     timeout: 10_000,
     reconnectionDelay: 500,
     reconnectionDelayMax: 5_000,
-  }) as unknown as Socket<In, Out>;
+  });
+  // The server may have been restarted with a new version.
+  socket.io.on("reconnect", () => dispatchEvent(new Event(LOOK)));
+  return socket as unknown as Socket<In, Out>;
 }
 
 export type Ask<Out> = <E extends keyof Out>(event: E, data: Payload<Out[E]>) => Promise<Answer<Out[E]>>;

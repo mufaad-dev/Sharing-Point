@@ -4,6 +4,7 @@ import { LoaderCircle, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, messageOf } from "@/lib/api";
+import { useKeepOpen } from "@/lib/app-update";
 import { savedName } from "@/lib/my-name";
 import { Recaptcha } from "./recaptcha";
 
@@ -15,6 +16,7 @@ export function StartSharing({ siteKey, host }: { siteKey: string; host: string 
   const [attempt, setAttempt] = useState(0);
   const startButton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  useKeepOpen(open);
 
   const close = useCallback(() => {
     setOpen(false);

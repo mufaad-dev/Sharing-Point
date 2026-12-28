@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api, messageOf } from "@/lib/api";
+import { useKeepOpen } from "@/lib/app-update";
 import { SiteName } from "./brand";
 import { Alert, PasswordField } from "./form";
 import { ThemeToggle } from "./theme-toggle";
@@ -10,6 +11,7 @@ export function Unlock({ next }: { next: string }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useKeepOpen(busy);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

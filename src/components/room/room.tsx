@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from "react"
 import { fileSize } from "@/lib/format";
 import { keepLocally } from "@/lib/local-files";
 import { messageOf } from "@/lib/api";
+import { useKeepOpen } from "@/lib/app-update";
 import { uploadFile } from "@/lib/transfer";
 import type { Limits } from "@/lib/types";
 import type { Me } from "../sharing-point";
@@ -22,6 +23,7 @@ export function Room({ code, limits, me, onEnd }: { code: string; limits: Limits
   const local = useLocalFiles(code);
   const [pending, setPending] = useState<PendingUpload[]>([]);
   const [dragging, setDragging] = useState(false);
+  useKeepOpen(pending.length > 0);
   const cancels = useRef(new Map<number, AbortController>());
   const nextId = useRef(0);
 

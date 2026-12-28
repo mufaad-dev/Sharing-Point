@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, messageOf } from "@/lib/api";
+import { useKeepOpen } from "@/lib/app-update";
 import { saveName, savedName } from "@/lib/my-name";
 import { MAX_NAME } from "@/lib/types";
 import type { Me } from "./sharing-point";
@@ -11,6 +12,7 @@ export function JoinRoom({ code, onJoined, onClosed }: { code: string; onJoined:
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useKeepOpen(busy);
 
   useEffect(() => setName(savedName()), []);
 

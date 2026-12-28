@@ -5,6 +5,7 @@ import { themeVars } from "@/lib/theme";
 import { clientOf, HTTPS_HEADER, IP_HEADER, PORT_HEADER } from "./client";
 import { noteVisit } from "./domain";
 import { isMainSite } from "./host";
+import { hub } from "./hub";
 import { isInstalled, settings } from "./settings";
 import { lockedError, mayEnter } from "./site-lock";
 
@@ -45,7 +46,7 @@ export function gate(req: IncomingMessage, res: ServerResponse): Verdict {
   req.headers[HTTPS_HEADER] = client.https ? "1" : "0";
   req.headers[PORT_HEADER] = String(req.socket.localPort ?? "");
 
-  if (raw === "/api/health") return send(res, 200, { ok: true });
+  if (raw === "/api/health") return send(res, 200, { ok: true, version: hub()!.version });
   if (raw === "/api/ping") {
     const nonce = new URL(req.url!, "http://x").searchParams.get("nonce") ?? "";
     return send(res, 200, { answer: pingAnswer(nonce.slice(0, 100)) });

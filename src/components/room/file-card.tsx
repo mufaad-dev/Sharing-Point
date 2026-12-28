@@ -3,6 +3,7 @@
 import { Download, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { messageOf } from "@/lib/api";
+import { useKeepOpen } from "@/lib/app-update";
 import { clock, extension, fileSize, minutesLabel } from "@/lib/format";
 import type { LocalCopy } from "@/lib/local-files";
 import { useServerNow } from "@/lib/server-clock";
@@ -29,6 +30,7 @@ export function FileCard({ code, file, mine, author, me, fileMinutes, copy, onSa
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [notKept, setNotKept] = useState(false);
+  useKeepOpen(progress !== null || notKept);
 
   const total = fileMinutes * 60_000;
   const left = file.expiresAt - now;

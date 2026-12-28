@@ -120,6 +120,20 @@ Over HTTPS, phones and computers can add the site to the home screen or the app 
 
 There is nothing to set up. Name, colors and icon come from the Appearance page. If your logo was uploaded before this was added, upload it there once more, so the icon is made from it in full quality. The installed app needs a connection. Without one it shows a page that says so, and nothing from a room is ever kept for offline use.
 
+## Updates
+
+After `git pull && docker compose up -d --build`, everyone gets the new version by themselves. An installed app or a browser tab that is still open notices it when it comes to the front, when its live connection returns, or within a minute. It then shows an "Updating" window with your logo and name, fetches the new version, and comes back to the same page.
+
+Nobody loses anything they were doing:
+
+- It waits until a recording is sent or deleted, a file has finished, a voice message has played, and 10 seconds have passed since the last key.
+- A half-written message is back in the message box afterwards.
+- The admin panel never loads again by itself, because there may be settings that aren't saved. Reload it after an update.
+
+Someone who opens the app during the seconds in which the server restarts sees a page that says so and goes on by itself. The app only counts a new build as a new version, so a plain restart changes nothing.
+
+An app or tab that was already open before you installed the first version with this feature doesn't know about it yet. Close and open it once.
+
 ## How a room gets deleted
 
 Deleting the room row cascades to messages, people, and the records of files and voice messages, and its folder on disk goes with it. SQLite runs with `secure_delete`, so deleted text is overwritten rather than left in the database file. Open screens are told at the same moment and drop the chat.
@@ -156,6 +170,7 @@ The database is created and updated when the app starts. After changing `prisma/
 | `src/server/site-lock.ts` | The password for the whole site |
 | `src/server/realtime.ts` | Socket.IO |
 | `src/components/room/use-visible-area.ts` | Fits the chat above a phone's keyboard |
+| `src/components/app-update.tsx` | Brings open pages and apps to the newest version |
 | `src/lib/recorder.ts` | Records voice messages in the browser |
 | `src/server/recording.ts` | Measures them on the server |
 | `src/server/app-icon.tsx` | Draws the app icons |
