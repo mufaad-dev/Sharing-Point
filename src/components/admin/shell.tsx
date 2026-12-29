@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
+import { useKeepOpen } from "@/lib/app-update";
 import type { AdminSettings, DomainStatus } from "@/lib/types";
 import { SiteName } from "../brand";
 import { ThemeToggle } from "../theme-toggle";
@@ -40,6 +41,7 @@ export function Shell({ initial, email: initialEmail, children }: { initial: Adm
   const [settings, setSettings] = useState(initial);
   const [email, setEmail] = useState(initialEmail);
   const [domain, setDomain] = useState<DomainStatus | null>(null);
+  useKeepOpen(true); // There may be changes that aren't saved yet.
 
   const checkDomain = useCallback(async () => {
     setDomain(await api<DomainStatus>("/api/admin/domain?fresh"));

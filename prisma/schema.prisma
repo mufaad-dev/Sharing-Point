@@ -32,11 +32,12 @@ model Settings {
   previousPort Int?
 
   // Rules for rooms and files
-  roomMinutes Int     @default(30)
-  fileMinutes Int     @default(5)
-  maxFileMb   Int     @default(100)
-  maxRoomMb   Int     @default(500)
-  adminNotice Boolean @default(true)
+  roomMinutes  Int     @default(30)
+  fileMinutes  Int     @default(5)
+  voiceMinutes Int     @default(10)
+  maxFileMb    Int     @default(100)
+  maxRoomMb    Int     @default(500)
+  adminNotice  Boolean @default(true)
 
   // Visitors need the password while the site is locked. Switching the lock off keeps the password for later.
   siteLocked       Boolean @default(false)
@@ -134,8 +135,8 @@ model Message {
 
 enum FileStatus {
   AVAILABLE  // on the server, can be downloaded
-  DOWNLOADED // a receiver proved they got every byte, server copy deleted
-  EXPIRED    // 5 minutes passed, server copy deleted
+  DOWNLOADED // everyone but the sender proved they got every byte, server copy deleted
+  EXPIRED    // its time ran out, server copy deleted
 }
 
 model SharedFile {
@@ -153,7 +154,6 @@ model SharedFile {
   createdAt  DateTime   @default(now())
   expiresAt  DateTime
   removedAt  DateTime?
-  takenBy    String?
 
   room      Room       @relation(fields: [roomId], references: [id], onDelete: Cascade)
   message   Message    @relation(fields: [messageId], references: [id], onDelete: Cascade)
@@ -162,8 +162,8 @@ model SharedFile {
   @@index([status, expiresAt])
 }
 
-// A recorded voice message. It has no expiry of its own and nothing takes it away when it's
-// played: it stays until its room is deleted.
+// A recorded voice message. Playing it doesn't take it away. When its time is up the recording is
+// deleted and this row stays, so the chat can say that it expired.
 model Voice {
   id         String    @id @default(cuid())
   roomId     String
@@ -175,13 +175,15 @@ model Voice {
   levels     String
   storageKey String    @unique
   createdAt  DateTime  @default(now())
-  // Set when an admin deletes it.
+  expiresAt  DateTime
+  // Set when it expires, or earlier when an admin deletes it.
   removedAt  DateTime?
 
   room    Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
   message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@index([roomId])
+  @@index([removedAt, expiresAt])
 }
 
 // One row per receiver who started a download. verifiedAt is set once the

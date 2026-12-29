@@ -92,6 +92,7 @@ export function adminSettings(): AdminSettings {
     portIsFixed: config.portIsFixed,
     roomMinutes: s.roomMinutes,
     fileMinutes: s.fileMinutes,
+    voiceMinutes: s.voiceMinutes,
     maxFileMb: s.maxFileMb,
     maxRoomMb: s.maxRoomMb,
     adminNotice: s.adminNotice,

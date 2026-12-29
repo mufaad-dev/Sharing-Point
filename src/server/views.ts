@@ -4,22 +4,36 @@ import type { FileView, MessageView, PersonView, Snapshot, VoiceView } from "@/l
 import { isOnline } from "./bus";
 import { db } from "./db";
 
-export const fileView = (f: SharedFile): FileView => ({
+/** What has to be loaded along with a file to show who has it. */
+export const FILE_PARTS = {
+  downloads: { where: { verifiedAt: { not: null } }, orderBy: { verifiedAt: "asc" }, select: { participant: { select: { id: true, name: true } } } },
+} as const;
+
+type LoadedFile = SharedFile & { downloads: { participant: Pick<Participant, "id" | "name"> }[] };
+
+export const fileView = (f: LoadedFile): FileView => ({
   id: f.id,
   name: f.name,
   mime: f.mime,
   size: f.size,
   status: f.status,
   expiresAt: f.expiresAt.getTime(),
-  takenBy: f.takenBy,
+  receivedBy: f.downloads.map((d) => d.participant),
 });
 
-export const voiceView = (v: Voice): VoiceView => ({ id: v.id, ms: v.durationMs, levels: v.levels, removed: v.removedAt !== null });
+export const voiceView = (v: Voice): VoiceView => ({
+  id: v.id,
+  ms: v.durationMs,
+  levels: v.levels,
+  expiresAt: v.expiresAt.getTime(),
+  // Only an admin can remove one before its time.
+  gone: v.removedAt && (v.removedAt < v.expiresAt ? "deleted" : "expired"),
+});
 
 /** What has to be loaded along with a message to show it. */
-export const MESSAGE_PARTS = { author: { select: { name: true } }, file: true, voice: true } as const;
+export const MESSAGE_PARTS = { author: { select: { name: true } }, file: { include: FILE_PARTS }, voice: true } as const;
 
-type LoadedMessage = Message & { author: Pick<Participant, "name">; file: SharedFile | null; voice: Voice | null };
+type LoadedMessage = Message & { author: Pick<Participant, "name">; file: LoadedFile | null; voice: Voice | null };
 
 export const messageView = (m: LoadedMessage): MessageView => ({
   id: m.id,

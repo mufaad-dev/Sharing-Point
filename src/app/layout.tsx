@@ -4,12 +4,14 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { connection } from "next/server";
+import { AppUpdate } from "@/components/app-update";
 import { BrandProvider } from "@/components/brand";
 import { ServiceWorker } from "@/components/service-worker";
 import { catchInstallPrompt } from "@/lib/install-prompt";
 import { themeCss } from "@/lib/theme";
 import { iconUrl, siteColors } from "@/server/app-icon";
 import { isMainSite } from "@/server/host";
+import { hub } from "@/server/hub";
 import { logoUrl } from "@/server/logo";
 import { isInstalled, settings } from "@/server/settings";
 
@@ -45,6 +47,8 @@ const applyTheme = `try{var t=localStorage.getItem("theme");if(t==="light"||t===
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   await connection(); // Every page shows what the admin chose, so none can be made ahead of time.
   const { siteName, showName, adminNotice, accentColor, baseColor, defaultTheme } = settings();
+  const isApp = await canBeApp();
+  const version = hub()?.version;
   return (
     <html lang="en" data-theme={defaultTheme} suppressHydrationWarning>
       <head>
@@ -52,8 +56,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: `${applyTheme};${catchInstallPrompt}` }} />
       </head>
       <body>
-        <BrandProvider brand={{ siteName, logoUrl: logoUrl(), showName, adminNotice }}>{children}</BrandProvider>
-        {(await canBeApp()) && <ServiceWorker />}
+        <BrandProvider brand={{ siteName, logoUrl: logoUrl(), showName, adminNotice }}>
+          {children}
+          {isApp && version && <AppUpdate version={version} />}
+        </BrandProvider>
+        {isApp && <ServiceWorker />}
       </body>
     </html>
   );

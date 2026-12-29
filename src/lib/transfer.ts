@@ -71,11 +71,12 @@ export interface Downloaded {
 }
 
 /**
- * Download, save, prove, delete, in that order:
+ * Download, save, prove, in that order:
  *  1. stream the file and check the length,
  *  2. write it to this browser's storage and read it back,
- *  3. send the server the checksum of the saved copy. A match deletes it from the server.
- * If any step fails the server isn't told, and it keeps the file for the rest of its 5 minutes.
+ *  3. send the server the checksum of the saved copy. After a match from everyone but the sender
+ *     it deletes the file.
+ * If any step fails the server isn't told, and it keeps the file until its time is up.
  */
 export async function downloadFile(code: string, file: FileView, onProgress: (fraction: number) => void): Promise<Downloaded> {
   const url = `/api/rooms/${code}/files/${file.id}`;

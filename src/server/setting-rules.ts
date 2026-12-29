@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { HEX_COLOR } from "@/lib/theme";
+import { MAX_VOICE_MS } from "@/lib/types";
 import { cleanDomain } from "./host";
 import { MAX_LOGO_BYTES } from "./logo";
 
@@ -61,6 +62,7 @@ export const rules = {
     ),
   roomMinutes: whole(5, 1440, "room time"),
   fileMinutes: whole(1, 1440, "file time"),
+  voiceMinutes: whole(MAX_VOICE_MS / 60_000, 1440, "voice message time"),
   maxFileMb: whole(1, 10_000, "file size limit"),
   maxRoomMb: whole(1, 100_000, "room size limit"),
   adminNotice: z.boolean(),

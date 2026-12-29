@@ -30,9 +30,12 @@ interface Props {
   onDismiss: (id: number) => void;
 }
 
+const placeOf = (el: HTMLElement) => ({ fromEnd: el.scrollHeight - el.scrollTop - el.clientHeight, height: el.clientHeight });
+
 export function MessageList({ code, limits, me, room, local, pending, onRetry, onDismiss }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const atBottom = useRef(true);
+  /** How far the reader is from the newest message, and how high the list was at that moment. */
+  const place = useRef({ fromEnd: 0, height: 0 });
   const { messages } = room;
   const content = useRef<HTMLDivElement>(null);
   const lastIsMine = messages.at(-1)?.authorId === me.id;
@@ -46,14 +49,14 @@ export function MessageList({ code, limits, me, room, local, pending, onRetry, o
 
   // Otherwise stay at the bottom as things arrive or change height, unless the reader has scrolled up.
   useEffect(() => {
-    let height = box.current?.clientHeight ?? 0;
     const observer = new ResizeObserver(() => {
       const el = box.current;
       if (!el) return;
-      if (atBottom.current) toBottom();
+      const { fromEnd, height } = place.current;
+      if (fromEnd < 120) toBottom();
       // A keyboard opened or closed: what was just above the message box stays there.
-      else el.scrollTop += height - el.clientHeight;
-      height = el.clientHeight;
+      else if (el.clientHeight !== height) el.scrollTop = el.scrollHeight - el.clientHeight - fromEnd;
+      place.current = placeOf(el);
     });
     if (box.current) observer.observe(box.current);
     if (content.current) observer.observe(content.current);
@@ -67,8 +70,11 @@ export function MessageList({ code, limits, me, room, local, pending, onRetry, o
       ref={box}
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       onScroll={(e) => {
-        const el = e.currentTarget;
-        atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+        const { scrollHeight, scrollTop, clientHeight } = e.currentTarget;
+        const { height } = place.current;
+        // A list that just grew, because a keyboard closed, may be pushed to its end. That isn't the reader scrolling.
+        const pushed = clientHeight !== height && scrollTop + clientHeight >= scrollHeight - 1;
+        if (!pushed) place.current = { fromEnd: scrollHeight - scrollTop - height, height };
       }}
     >
       <div ref={content} className="min-h-full">
@@ -97,6 +103,8 @@ export function MessageList({ code, limits, me, room, local, pending, onRetry, o
                       file={message.file}
                       mine={mine}
                       author={author}
+                      authorId={message.authorId}
+                      people={room.people}
                       me={me}
                       fileMinutes={limits.fileMinutes}
                       copy={local.copies.get(message.file.id)}
@@ -131,8 +139,9 @@ function Empty({ code, limits, isOwner }: { code: string; limits: Limits; isOwne
         {isOwner ? "Your sharing point is open" : "Nothing shared yet"}
       </h1>
       <p className="mt-2 leading-relaxed text-pretty text-muted">
-        Type a message, record your voice, paste code, or add files. Each file leaves the server once it&apos;s downloaded, or after{" "}
-        {minutesLabel(limits.fileMinutes)}. Everything else stays until this closes.
+        Type a message, record your voice, paste code, or add files. A file leaves the server after {minutesLabel(limits.fileMinutes)}, or
+        sooner once everyone has it. A voice message leaves after {minutesLabel(limits.voiceMinutes)}. The rest of the chat stays until this
+        closes.
       </p>
       {isOwner && (
         <div className="mt-6 lg:hidden">

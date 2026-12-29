@@ -1,7 +1,7 @@
 // Starts the app. It owns the ports, so an admin can move the app to another one without a
 // restart. Everything else (who may see what, Socket.IO, pages) lives in src/.
 import { EventEmitter } from "node:events";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,6 +18,9 @@ const nextUpgrades = new EventEmitter();
 const hub = (globalThis.__spHub = {
   /** Set by src/server/start.ts once the database and settings are ready. */
   app: null,
+
+  /** Different after every build. Pages compare it with their own to find out that they're outdated. */
+  version: "",
 
   ports: () => [...open.keys()],
 
@@ -73,6 +76,7 @@ const { default: next } = await import("next");
 const app = next({ dev, httpServer: nextUpgrades });
 nextHandler = app.getRequestHandler();
 await app.prepare();
+if (!dev) hub.version = readFileSync(new URL(".next/BUILD_ID", import.meta.url), "utf8").trim();
 await startApp();
 
 /**

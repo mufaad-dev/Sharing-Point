@@ -23,6 +23,12 @@ export function fileSize(bytes: number) {
   return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
 }
 
+/** Ann, "Ann and Ben", "Ann, Ben and Cem", "Ann, Ben and 3 others". */
+export function nameList(names: string[]) {
+  const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} others`] : names;
+  return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : (shown[0] ?? "");
+}
+
 export function extension(name: string) {
   const dot = name.lastIndexOf(".");
   return dot > 0 && name.length - dot <= 6 ? name.slice(dot + 1).toLowerCase() : "";

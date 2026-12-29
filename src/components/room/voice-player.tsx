@@ -2,6 +2,7 @@
 
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useKeepOpen } from "@/lib/app-update";
 import { clock } from "@/lib/format";
 import { TICKS } from "@/lib/recorder";
 import { Wave } from "./wave";
@@ -18,6 +19,7 @@ export function VoicePlayer({ src, ms, levels, label }: { src: string; ms: numbe
   const [active, setActive] = useState(false);
   const [at, setAt] = useState(0);
   const [failed, setFailed] = useState(false);
+  useKeepOpen(active);
 
   // The browser reports its position only a few times a second. Asking on every frame keeps the ticks moving evenly.
   useEffect(() => {

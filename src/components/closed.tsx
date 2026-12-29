@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { takeDraft } from "@/lib/draft";
 import { clearRoomCopies } from "@/lib/local-files";
 import { Dial } from "./dial";
 import type { Ending } from "./room/use-room";
@@ -26,7 +27,9 @@ const ENDINGS: Record<Ending, { title: string; detail: string }> = {
 export function Closed({ code, ending = "expired", title, detail }: { code?: string; ending?: Ending; title?: string; detail?: string }) {
   // The chat's own copies go too, even if this tab was closed when the room ended.
   useEffect(() => {
-    if (code) void clearRoomCopies(code);
+    if (!code) return;
+    void clearRoomCopies(code);
+    takeDraft(code);
   }, [code]);
 
   return (

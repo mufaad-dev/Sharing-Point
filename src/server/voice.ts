@@ -8,12 +8,14 @@ import { voiceView } from "./views";
 
 const EXTENSIONS: Record<string, string> = { "audio/mp4": "m4a", "audio/webm": "webm", "audio/ogg": "ogg" };
 
-/** Only an admin does this. Otherwise a voice message stays until its room is deleted. */
-export async function removeVoice(voice: Voice) {
-  const { count } = await db.voice.updateMany({ where: { id: voice.id, removedAt: null }, data: { removedAt: new Date() } });
-  if (count === 0) return;
+/** Deletes the recording, because its time is up or an admin said so. The chat keeps a line in its place. */
+export async function removeVoice(voice: Voice): Promise<boolean> {
+  const removedAt = new Date();
+  const { count } = await db.voice.updateMany({ where: { id: voice.id, removedAt: null }, data: { removedAt } });
+  if (count === 0) return false;
   await deleteStored(voice.roomId, voice.storageKey);
-  publish(voice.roomId, { type: "voice", voice: { ...voiceView(voice), removed: true } });
+  publish(voice.roomId, { type: "voice", voice: voiceView({ ...voice, removedAt }) });
+  return true;
 }
 
 /**

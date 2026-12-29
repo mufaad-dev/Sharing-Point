@@ -3,11 +3,12 @@
 import { Download, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { messageOf } from "@/lib/api";
-import { clock, extension, fileSize, minutesLabel } from "@/lib/format";
+import { useKeepOpen } from "@/lib/app-update";
+import { clock, extension, fileSize, nameList } from "@/lib/format";
 import type { LocalCopy } from "@/lib/local-files";
 import { useServerNow } from "@/lib/server-clock";
 import { downloadFile } from "@/lib/transfer";
-import type { FileView } from "@/lib/types";
+import type { FileView, PersonView } from "@/lib/types";
 import type { Me } from "../sharing-point";
 import { Ticks } from "../ticks";
 import { Progress } from "./progress";
@@ -17,6 +18,8 @@ interface Props {
   file: FileView;
   mine: boolean;
   author: string;
+  authorId: string;
+  people: PersonView[];
   me: Me;
   fileMinutes: number;
   /** This device's own copy. When it exists, the card opens it and never asks the server. */
@@ -24,11 +27,12 @@ interface Props {
   onSaved: (fileId: string, blob: Blob, name: string, mime: string) => void;
 }
 
-export function FileCard({ code, file, mine, author, me, fileMinutes, copy, onSaved }: Props) {
+export function FileCard({ code, file, mine, author, authorId, people, me, fileMinutes, copy, onSaved }: Props) {
   const now = useServerNow();
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [notKept, setNotKept] = useState(false);
+  useKeepOpen(progress !== null || notKept);
 
   const total = fileMinutes * 60_000;
   const left = file.expiresAt - now;
@@ -106,7 +110,7 @@ export function FileCard({ code, file, mine, author, me, fileMinutes, copy, onSa
               <span className="translate-y-px">Download</span>
             </button>
           )}
-          <Outcome {...{ file, mine, author, me, onServer, hasCopy: !!copy, notKept, fileMinutes }} />
+          <Outcome {...{ file, mine, author, authorId, people, me, onServer, hasCopy: !!copy, notKept }} />
         </>
       )}
       {error && (
@@ -122,17 +126,23 @@ function Outcome({
   file,
   mine,
   author,
+  authorId,
+  people,
   me,
   onServer,
   hasCopy,
   notKept,
-  fileMinutes,
-}: Pick<Props, "file" | "mine" | "author" | "me" | "fileMinutes"> & { onServer: boolean; hasCopy: boolean; notKept: boolean }) {
+}: Pick<Props, "file" | "mine" | "author" | "authorId" | "people" | "me"> & { onServer: boolean; hasCopy: boolean; notKept: boolean }) {
   const line = (text: string, good = false) => <p className={`mt-3 text-sm leading-snug ${good ? "text-ok" : "text-muted"}`}>{text}</p>;
 
+  const got = new Set(file.receivedBy.map((p) => p.id));
+  const receivers = nameList(file.receivedBy.map((p) => people.find((now) => now.id === p.id)?.name ?? p.name));
+
   if (mine) {
-    if (file.status === "DOWNLOADED") return line(`${file.takenBy} downloaded it. Removed from the server.`, true);
-    return onServer ? null : line("Nobody downloaded it in time. Removed from the server.");
+    if (file.status === "DOWNLOADED") return line(`${receivers} downloaded it. Removed from the server.`, true);
+    if (!onServer) return line(got.size ? `Expired and removed from the server. ${receivers} downloaded it.` : "Expired and removed from the server. Nobody downloaded it.");
+    const waiting = people.filter((p) => p.id !== authorId && !got.has(p.id)).map((p) => p.name);
+    return got.size ? line(`${receivers} downloaded it.${waiting.length ? ` Waiting for ${nameList(waiting)}.` : ""}`) : null;
   }
   if (hasCopy) {
     if (onServer)
@@ -145,14 +155,9 @@ function Outcome({
     return line("Saved on this device. Removed from the server.", true);
   }
   if (onServer) return null;
-  if (file.status === "DOWNLOADED") {
-    return line(
-      file.takenBy === me.name
-        ? "You downloaded this. Look in your Downloads folder."
-        : `${file.takenBy} downloaded it first, so it's off the server. Ask ${author} to send it again.`,
-    );
-  }
-  return line(`Not downloaded within ${minutesLabel(fileMinutes)}, so it was removed from the server.`);
+  if (got.has(me.id)) return line("You downloaded this. Look in your Downloads folder.");
+  if (file.status === "DOWNLOADED") return line(`Everyone who was here downloaded it, so it's off the server. Ask ${author} to send it again.`);
+  return line(`Expired and removed from the server. Ask ${author} to send it again.`);
 }
 
 export function FileBadge({ name }: { name: string }) {

@@ -3,6 +3,8 @@
 import { Code, Mic, Paperclip, SendHorizontal } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { messageOf } from "@/lib/api";
+import { SAVE, useKeepOpen } from "@/lib/app-update";
+import { putDraft, takeDraft } from "@/lib/draft";
 import { LANGUAGES } from "@/lib/languages";
 import { makeNonce, type Ask } from "@/lib/socket";
 import type { MessageView, RoomToServer } from "@/lib/types";
@@ -40,6 +42,22 @@ export function Composer({ code, ask, onSent, onFiles }: Props) {
     if (!speaking) return;
     return () => microphone.current?.focus();
   }, [speaking]);
+
+  useKeepOpen(sending || speaking);
+  useEffect(() => {
+    const saved = takeDraft(code);
+    if (!saved) return;
+    setText(saved.text);
+    setIsCode(saved.isCode);
+    setLanguage(saved.language);
+    input.current?.focus();
+  }, [code]);
+  useEffect(() => {
+    if (!text) return;
+    const save = () => putDraft(code, { text, isCode, language });
+    addEventListener(SAVE, save);
+    return () => removeEventListener(SAVE, save);
+  }, [code, text, isCode, language]);
 
   // Grow with the content. The stylesheet sets the limit, from the height that is left above the keyboard.
   useLayoutEffect(() => {

@@ -12,6 +12,8 @@ export interface Hub {
     announce(): void;
     stop(): Promise<void>;
   };
+  /** Different after every build. Empty during development. */
+  version: string;
   ports(): number[];
   listen(port: number): Promise<void>;
   close(port: number): void;

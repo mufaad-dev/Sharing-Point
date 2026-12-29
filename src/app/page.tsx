@@ -41,7 +41,7 @@ export default function Home() {
             </p>
             <p>
               <strong className="font-semibold text-text">Inner ring, each file.</strong> It leaves the server after {file}, or as soon as
-              it has been downloaded.
+              everyone else in the room has downloaded it.
             </p>
           </figcaption>
         </figure>

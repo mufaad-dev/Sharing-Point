@@ -15,7 +15,8 @@ export interface FileView {
   size: number;
   status: FileStatus;
   expiresAt: number;
-  takenBy: string | null;
+  /** Who has it, first one first. The sender isn't one of them. */
+  receivedBy: { id: string; name: string }[];
 }
 
 export interface VoiceView {
@@ -24,7 +25,9 @@ export interface VoiceView {
   ms: number;
   /** How loud it is from start to end, one hex digit per tick. */
   levels: string;
-  removed: boolean;
+  expiresAt: number;
+  /** Why it left the server, or null while it can be played. */
+  gone: "expired" | "deleted" | null;
 }
 
 export interface MessageView {
@@ -75,6 +78,7 @@ export interface RoomToServer {
 export interface Limits {
   roomMinutes: number;
   fileMinutes: number;
+  voiceMinutes: number;
   maxFileBytes: number;
 }
 
@@ -186,6 +190,7 @@ export interface AdminSettings {
   portIsFixed: boolean;
   roomMinutes: number;
   fileMinutes: number;
+  voiceMinutes: number;
   maxFileMb: number;
   maxRoomMb: number;
   adminNotice: boolean;
